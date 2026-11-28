@@ -8,13 +8,63 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        if (auth()->user()->role === 'pelanggan') {
-            return view('pelanggan.dashboard');
+        $sekarang = now();
+        $awalBulanIni = $sekarang->copy()->startOfMonth();
+        $awalBulanLalu = $awalBulanIni->copy()->subMonth();
+
+        // Kartu statistik
+        $total = Pelanggan::count();
+        $hariIni = Pelanggan::whereDate('created_at', $sekarang->toDateString())->count();
+        $mingguIni = Pelanggan::where('created_at', '>=', $sekarang->copy()->startOfWeek())->count();
+        $bulanIni = Pelanggan::where('created_at', '>=', $awalBulanIni)->count();
+        $bulanLalu = Pelanggan::where('created_at', '>=', $awalBulanLalu)
+            ->where('created_at', '<', $awalBulanIni)
+            ->count();
+
+        // null jika bulan lalu kosong (tidak bisa dibagi nol)
+        $pertumbuhan = $bulanLalu > 0
+            ? round((($bulanIni - $bulanLalu) / $bulanLalu) * 100, 1)
+            : null;
+
+        // Grafik 12 bulan terakhir
+        $grafikLabel = [];
+        $grafikBaru = [];
+        $grafikTotal = [];
+
+        $mulai = $awalBulanIni->copy()->subMonths(11);
+
+        // Pelanggan yang sudah ada sebelum rentang grafik
+        $kumulatif = Pelanggan::where('created_at', '<', $mulai)->count();
+
+        for ($i = 0; $i < 12; $i++) {
+            $awal = $mulai->copy()->addMonths($i);
+            $akhir = $awal->copy()->addMonth();
+
+            $jumlah = Pelanggan::where('created_at', '>=', $awal)
+                ->where('created_at', '<', $akhir)
+                ->count();
+
+            $kumulatif += $jumlah;
+
+            $grafikLabel[] = $awal->copy()->locale('id')->translatedFormat('M Y');
+            $grafikBaru[] = $jumlah;
+            $grafikTotal[] = $kumulatif;
         }
 
-        $totalPelanggan   = Pelanggan::count();
-        $pelangganTerbaru = Pelanggan::latest()->take(5)->get();
+        // Tabel dan aktivitas
+        $pelangganTerbaru = Pelanggan::latest()->take(10)->get();
 
-        return view('dashboard', compact('totalPelanggan', 'pelangganTerbaru'));
+        return view('dashboard', compact(
+            'total',
+            'hariIni',
+            'mingguIni',
+            'bulanIni',
+            'bulanLalu',
+            'pertumbuhan',
+            'grafikLabel',
+            'grafikBaru',
+            'grafikTotal',
+            'pelangganTerbaru'
+        ));
     }
 }
