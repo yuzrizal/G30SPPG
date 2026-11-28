@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         User::create([
-            'name' => 'Budi Pelanggan',
+            'name' => 'Pelanggan',
             'email' => 'pelanggan@laundry.test',
             'password' => 'password123',
             'role' => 'pelanggan',
