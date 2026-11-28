@@ -1,185 +1,358 @@
-<x-app-layout>
-    <x-slot name="header">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h2 class="text-xl font-semibold text-gray-800">Dasbor</h2>
-                <p class="text-sm text-gray-500">
-                    Selamat datang, {{ Auth::user()->name }}.
-                    {{ now()->locale('id')->translatedFormat('l, d F Y') }}
-                </p>
-            </div>
-            <div class="flex gap-2">
-                <button type="button" onclick="window.location.reload()"
-                    class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
-                    Muat ulang
-                </button>
-                @if (Route::has('pelanggans.create'))
-                    <a href="{{ route('pelanggans.create') }}"
-                        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm text-white hover:bg-indigo-700">
-                        + Tambah Pelanggan
-                    </a>
+{{-- resources/views/customer/dashboard.blade.php --}}
+@php
+    use Carbon\Carbon;
+    $rp = fn ($n) => 'Rp ' . number_format($n, 0, ',', '.');
+
+    $user     = auth()->user();
+    $customer = $customer ?? null;
+    $verified = method_exists($user, 'hasVerifiedEmail') ? $user->hasVerifiedEmail() : true;
+    $demo     = ! isset($ringkasan);
+
+    /* ---------- Profil ---------- */
+    $nama    = $customer->name  ?? $customer->nama    ?? $user->name;
+    $email   = $customer->email ?? $user->email;
+    $telepon = $customer->phone ?? $customer->telepon ?? null;
+    $alamat  = $customer->address ?? $customer->alamat ?? null;
+    $terdaftar = $customer->created_at ?? $user->created_at ?? null;
+    $fields  = ['Nama'=>$nama, 'Email'=>$email, 'Telepon'=>$telepon, 'Alamat'=>$alamat];
+    $kelengkapan = (int) round(collect($fields)->filter()->count() / count($fields) * 100);
+    $missing = collect($fields)->filter(fn ($v) => ! $v)->keys()->implode(', ');
+    $tglDaftar = $terdaftar ? Carbon::parse($terdaftar)->locale('id')->translatedFormat('d F Y') : null;
+
+    /* ---------- Data dari controller; bila kosong pakai data contoh ---------- */
+    $ringkasan = $ringkasan ?? ['total_pesanan'=>12, 'diproses'=>2, 'siap_diambil'=>1, 'total_belanja'=>486000];
+    $pesananAktif = $pesananAktif ?? [
+        ['kode'=>'LD-0241','layanan'=>'Cuci + Setrika','berat'=>4.5,'tahap'=>2,'estimasi'=>'Hari ini, 17.00','total'=>40500],
+        ['kode'=>'LD-0238','layanan'=>'Selimut & Bedcover','berat'=>1,'tahap'=>4,'estimasi'=>'Besok, 10.00','total'=>45000],
+    ];
+    $siapDiambil = $siapDiambil ?? [['kode'=>'LD-0233','layanan'=>'Cuci Kering','total'=>18000,'lunas'=>false]];
+    $riwayat = $riwayat ?? [
+        ['kode'=>'LD-0233','tgl'=>'25 Nov 2026','layanan'=>'Cuci Kering','berat'=>3.0,'total'=>18000,'status'=>'Siap diambil'],
+        ['kode'=>'LD-0221','tgl'=>'18 Nov 2026','layanan'=>'Cuci + Setrika','berat'=>5.0,'total'=>45000,'status'=>'Selesai'],
+        ['kode'=>'LD-0207','tgl'=>'09 Nov 2026','layanan'=>'Express 6 Jam','berat'=>2.0,'total'=>30000,'status'=>'Selesai'],
+        ['kode'=>'LD-0194','tgl'=>'31 Okt 2026','layanan'=>'Cuci + Setrika','berat'=>6.5,'total'=>58500,'status'=>'Selesai'],
+        ['kode'=>'LD-0180','tgl'=>'22 Okt 2026','layanan'=>'Sepatu','berat'=>1,'total'=>35000,'status'=>'Dibatalkan'],
+    ];
+    $daftarLayanan = $daftarLayanan ?? [
+        ['nama'=>'Cuci Kering','harga'=>6000,'satuan'=>'kg','durasi'=>'2 hari'],
+        ['nama'=>'Cuci + Setrika','harga'=>9000,'satuan'=>'kg','durasi'=>'2 hari'],
+        ['nama'=>'Express 6 Jam','harga'=>15000,'satuan'=>'kg','durasi'=>'6 jam'],
+        ['nama'=>'Selimut & Bedcover','harga'=>45000,'satuan'=>'pcs','durasi'=>'3 hari'],
+        ['nama'=>'Sepatu','harga'=>35000,'satuan'=>'pasang','durasi'=>'3 hari'],
+    ];
+    $jadwal = $jadwal ?? ['tipe'=>'Jemput', 'waktu'=>'Senin, 30 Nov 2026 · 09.30', 'alamat'=>'Jl. Diponegoro 21, Salatiga'];
+    $loyalti = $loyalti ?? ['stempel'=>7, 'target'=>10];
+    $promo = $promo ?? ['judul'=>'Diskon 15% untuk cuci selimut', 'isi'=>'Berlaku sampai 7 Desember 2026. Tunjukkan kode SELIMUT15 ke kasir.'];
+
+    $steps = ['Diterima','Dicuci','Dikeringkan','Disetrika','Siap diambil'];
+    $badge = ['Diterima'=>'b-gray','Dicuci'=>'b-blue','Dikeringkan'=>'b-aqua','Disetrika'=>'b-violet','Siap diambil'=>'b-green','Selesai'=>'b-gray','Dibatalkan'=>'b-red'];
+    $belumBayar = collect($siapDiambil)->where('lunas', false)->sum('total');
+
+    $jam = (int) now()->format('H');
+    $salam = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 18 ? 'Selamat sore' : 'Selamat malam'));
+    $hari = Carbon::now()->locale('id')->translatedFormat('l, d F Y');
+    $inisial = strtoupper(mb_substr($user->name ?? 'P', 0, 1));
+    $sisaStempel = max(0, $loyalti['target'] - $loyalti['stempel']);
+@endphp
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dasbor Saya</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#0c3b5c;--ink:#14283a;--muted:#5d7488;--aqua:#27b5c9;--foam:#eaf7fa;--linen:#f4f8fa;--card:#fff;--line:#dbe8ee;--sun:#f5b83d;--ok:#1f9d6b;--danger:#d6453d}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Figtree',system-ui,sans-serif;color:var(--ink);background:var(--linen);line-height:1.55}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+
+/* NAV */
+.nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.nav-in{max-width:1120px;margin:auto;padding:12px 24px;display:flex;align-items:center;gap:26px}
+.brand{display:flex;align-items:center;gap:10px;font:800 1.2rem 'Bricolage Grotesque';color:var(--deep)}
+.brand svg{width:32px;height:32px}
+.links{display:flex;gap:4px;flex:1;overflow-x:auto}
+.links a{padding:8px 14px;border-radius:999px;font-weight:500;color:var(--muted);white-space:nowrap}
+.links a:hover{background:var(--foam)} .links a.on{background:var(--deep);color:#fff}
+.user{display:flex;align-items:center;gap:10px;font-weight:600;font-size:.95rem}
+.avatar{width:36px;height:36px;border-radius:50%;background:var(--deep);color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+
+.wrap{max-width:1120px;margin:auto;padding:24px}
+.row{display:grid;gap:20px;margin-top:20px}
+.r1{grid-template-columns:1.7fr 1fr} .r2{grid-template-columns:1fr 1fr}
+
+/* HERO */
+.hero{position:relative;overflow:hidden;background:var(--deep);color:#fff;border-radius:28px;padding:36px 42px;display:grid;grid-template-columns:1fr 200px;gap:28px;align-items:center}
+.hero .date{font-size:.9rem;color:#8fbbd0;margin-bottom:10px}
+.hero h1{font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:800;line-height:1.1}
+.hero p{margin-top:10px;color:#bcd8e6;max-width:48ch}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{padding:11px 20px;border-radius:999px;font:700 .92rem 'Figtree';border:0;cursor:pointer;display:inline-block}
+.btn.sun{background:var(--sun);color:#3a2a00} .btn.sun:hover{background:#ffc85a}
+.btn.ghost{background:transparent;color:#fff;border:1px solid #4d7f9c} .btn.ghost:hover{background:#12486d}
+.btn.pri{background:var(--deep);color:#fff} .btn.sec{background:var(--foam);color:var(--deep);border:1px solid var(--line)}
+.porthole{position:relative;width:180px;height:180px;margin-inline:auto;border-radius:50%;background:#0a2f4a;border:11px solid #d5e6ee;box-shadow:inset 0 0 0 6px #8fb6c8,0 14px 30px rgba(0,0,0,.35);overflow:hidden}
+.water{position:absolute;left:-50%;width:200%;height:200%;top:48%;background:rgba(39,181,201,.55);border-radius:42%;animation:spin 7s linear infinite}
+.water.b{top:54%;background:rgba(39,181,201,.35);animation-duration:11s}
+.bubble{position:absolute;bottom:-14px;border-radius:50%;background:rgba(255,255,255,.55);animation:rise 5s ease-in infinite}
+.bubble:nth-child(3){left:28%;width:13px;height:13px}.bubble:nth-child(4){left:55%;width:9px;height:9px;animation-delay:1.6s}.bubble:nth-child(5){left:72%;width:16px;height:16px;animation-delay:3s}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes rise{to{transform:translateY(-200px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.water,.bubble{animation:none}}
+
+/* NOTICES */
+.notice{margin-top:16px;display:flex;gap:12px;align-items:flex-start;padding:13px 18px;border-radius:16px;font-weight:500}
+.n-warn{background:#fff6dc;border:1px solid #f0d28a;color:#6b4a00}
+.n-pay{background:#fde9e7;border:1px solid #f3c2be;color:#8f241d}
+.demo{background:#fff6dc;border:1px solid #f0d28a;color:#6b4a00;border-radius:12px;padding:10px 16px;margin-bottom:16px;font-size:.9rem}
+
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+.stat small{color:var(--muted);font-size:.85rem}
+.stat strong{display:block;margin:4px 0 2px;font:800 1.7rem 'Bricolage Grotesque';color:var(--deep);line-height:1.15}
+.stat span{font-size:.8rem;color:var(--muted)}
+
+/* PANEL */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 26px}
+.panel h2{font-size:1.15rem;color:var(--deep)}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:16px}
+.ph small{color:var(--muted)} .ph a{color:var(--aqua);font-weight:600;font-size:.9rem}
+.stack{display:grid;gap:20px;align-content:start}
+
+/* PESANAN AKTIF */
+.order{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--linen)}
+.order+.order{margin-top:12px}
+.oh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.oh b{color:var(--deep);font-size:1rem} .oh span{display:block;color:var(--muted);font-size:.85rem}
+.oh .eta{text-align:right}
+.tracker{list-style:none;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tracker li{text-align:center;font-size:.76rem;color:var(--muted);position:relative}
+.tracker li::before{content:"";display:block;width:26px;height:26px;margin:0 auto 6px;border-radius:50%;background:#fff;border:2px solid var(--line);position:relative;z-index:1}
+.tracker li::after{content:"";position:absolute;top:12px;left:calc(50% + 13px);width:calc(100% - 26px + 4px);height:3px;background:var(--line)}
+.tracker li:last-child::after{display:none}
+.tracker li.done::before{background:var(--aqua);border-color:var(--aqua)} .tracker li.done::after{background:var(--aqua)}
+.tracker li.now::before{border-color:var(--aqua);box-shadow:0 0 0 5px rgba(39,181,201,.25)}
+.tracker li.done,.tracker li.now{color:var(--ink);font-weight:600}
+.empty{padding:18px;background:var(--foam);border-radius:14px;color:var(--muted);font-size:.92rem}
+
+/* TABLE */
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+th{text-align:left;font-weight:600;font-size:.8rem;color:var(--muted);padding:0 8px 10px}
+td{padding:12px 8px;border-top:1px solid var(--line);font-size:.92rem}
+td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
+.sub{display:block;color:var(--muted);font-size:.8rem}
+.badge{display:inline-block;padding:3px 11px;border-radius:99px;font-size:.8rem;font-weight:700}
+.b-gray{background:#eceff2;color:#475666}.b-blue{background:#dcecff;color:#1759a8}.b-aqua{background:#d6f3f7;color:#0d7686}
+.b-violet{background:#e8e4fb;color:#4d3fb0}.b-green{background:#d9f3e7;color:var(--ok)}.b-red{background:#fde1df;color:var(--danger)}
+
+/* HARGA */
+.price{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.price:first-of-type{border-top:0}
+.price b{display:block;font-size:.95rem} .price span{color:var(--muted);font-size:.82rem}
+.price .amt{text-align:right;font-weight:700;color:var(--deep);white-space:nowrap}
+
+/* STEMPEL */
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:6px 0 14px}
+.stamp{aspect-ratio:1;border-radius:50%;border:2px dashed #b9d3dd;display:grid;place-items:center;color:#b9d3dd;font-weight:700;font-size:.85rem}
+.stamp.on{border:0;background:var(--aqua);color:#fff;box-shadow:inset 0 0 0 4px rgba(255,255,255,.35)}
+.stamp.gift{border-color:var(--sun);color:#b57c00}
+
+/* JADWAL, PROMO, PROFIL */
+.info b{display:block;font-size:1rem;color:var(--deep)} .info span{color:var(--muted);font-size:.9rem}
+.tag{display:inline-block;margin-bottom:8px;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;background:#d6f3f7;color:#0d7686}
+.promo{background:linear-gradient(135deg,#fff3d1,#ffe2a1);border:0}
+.promo h2{color:#5c3d00} .promo p{color:#6b4a00;margin-top:6px;font-size:.92rem}
+dl.rows div{display:grid;grid-template-columns:96px 1fr;padding:10px 0;border-top:1px solid var(--line);font-size:.92rem}
+dl.rows dt{color:var(--muted)} dl.rows dd{font-weight:600;word-break:break-word}
+dd.none{color:#9db0bd;font-weight:400}
+.bar{height:10px;border-radius:99px;background:var(--foam);overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;width:{{ $kelengkapan }}%;background:linear-gradient(90deg,var(--aqua),var(--sun));border-radius:inherit}
+.hint{color:var(--muted);font-size:.88rem}
+.menu a,.menu button{display:block;width:100%;text-align:center;padding:11px;border-radius:10px;font:600 .92rem 'Figtree';cursor:pointer}
+.menu a{background:var(--foam);color:var(--deep);border:1px solid var(--line);margin-bottom:10px}.menu a:hover{background:#d9f0f5}
+.menu button{background:#fff;color:var(--danger);border:1px solid #f1c4c1}.menu button:hover{background:#fff1f0}
+
+@media (max-width:900px){
+ .hero{grid-template-columns:1fr;padding:28px 24px}.porthole{order:-1;width:130px;height:130px;border-width:8px;margin:0}
+ .stats{grid-template-columns:1fr 1fr}.r1,.r2{grid-template-columns:1fr}.links{display:none}}
+@media (max-width:520px){
+ .stats{grid-template-columns:1fr}.user span{display:none}.panel{padding:18px}
+ .tracker li{font-size:.68rem}.oh .eta{text-align:left}}
+</style>
+</head>
+<body>
+
+<header class="nav"><div class="nav-in">
+    <a href="{{ url('/customer/dashboard') }}" class="brand">
+        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="5" y="3" width="30" height="34" rx="7" fill="#0c3b5c"/><circle cx="20" cy="22" r="9.5" fill="#27b5c9" stroke="#eaf7fa" stroke-width="2.5"/><path d="M11 22c3-2.5 6 2.5 9 0s6 2.5 9 0v7a9.5 9.5 0 0 1-18 0z" fill="#eaf7fa" opacity=".55"/><circle cx="11" cy="9" r="1.7" fill="#f5b83d"/><circle cx="16" cy="9" r="1.7" fill="#eaf7fa"/></svg>
+        Laundry
+    </a>
+    <nav class="links" aria-label="Menu utama">
+        <a class="on" href="#">Dasbor</a><a href="#pesanan">Pesanan saya</a><a href="#harga">Layanan &amp; harga</a><a href="#riwayat">Riwayat</a>
+    </nav>
+    <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
+</div></header>
+
+<main class="wrap">
+    @if($demo)
+        <div class="demo">Data pesanan pada halaman ini masih contoh. Kirim data asli dari controller agar sesuai akun pelanggan.</div>
+    @endif
+
+    {{-- HERO --}}
+    <section class="hero">
+        <div>
+            <div class="date">{{ $hari }}</div>
+            <h1>{{ $salam }}, {{ $nama }}.</h1>
+            <p>
+                @if(count($pesananAktif))
+                    {{ count($pesananAktif) }} cucian sedang diproses. Cucian terdekat selesai {{ strtolower($pesananAktif[0]['estimasi']) }}.
+                @else
+                    Belum ada cucian yang berjalan. Pesan jemput cucian dan kami urus sisanya.
                 @endif
+            </p>
+            <div class="btns">
+                <a class="btn sun" href="#">Pesan jemput cucian</a>
+                <a class="btn ghost" href="#harga">Lihat harga</a>
             </div>
         </div>
-    </x-slot>
+        <div class="porthole" aria-hidden="true"><div class="water"></div><div class="water b"></div><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span></div>
+    </section>
 
-    <div class="py-8">
-        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    @unless($verified)
+        <div class="notice n-warn" role="alert"><span aria-hidden="true">⚠️</span><div>Verifikasi email Anda terlebih dahulu untuk melihat data pelanggan.</div></div>
+    @endunless
+    @if($belumBayar > 0)
+        <div class="notice n-pay" role="alert"><span aria-hidden="true">💳</span><div>Ada cucian siap diambil dengan tagihan <b>{{ $rp($belumBayar) }}</b>. Bayar saat pengambilan di kasir.</div></div>
+    @endif
 
-            {{-- Kartu statistik --}}
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                @foreach ([
-                    ['Total Pelanggan', $total, 'Seluruh data', 'border-indigo-500'],
-                    ['Hari Ini', $hariIni, 'Pelanggan baru', 'border-green-500'],
-                    ['Minggu Ini', $mingguIni, 'Sejak awal minggu', 'border-yellow-500'],
-                    ['Bulan Ini', $bulanIni, 'Bulan lalu: ' . $bulanLalu, 'border-pink-500'],
-                ] as [$judul, $nilai, $keterangan, $warna])
-                    <div class="rounded-xl border-l-4 {{ $warna }} bg-white p-5 shadow-sm">
-                        <p class="text-sm text-gray-500">{{ $judul }}</p>
-                        <p class="mt-2 text-3xl font-bold text-gray-800">{{ number_format($nilai, 0, ',', '.') }}</p>
-                        <p class="mt-1 text-xs text-gray-400">{{ $keterangan }}</p>
+    {{-- STATS --}}
+    <section class="stats" aria-label="Ringkasan">
+        <div class="stat"><small>Total pesanan</small><strong>{{ $ringkasan['total_pesanan'] }}</strong><span>Sejak {{ $tglDaftar ?? 'bergabung' }}</span></div>
+        <div class="stat"><small>Sedang diproses</small><strong>{{ $ringkasan['diproses'] }}</strong><span>Cucian aktif</span></div>
+        <div class="stat"><small>Siap diambil</small><strong>{{ $ringkasan['siap_diambil'] }}</strong><span>Menunggu Anda</span></div>
+        <div class="stat"><small>Total belanja</small><strong>{{ $rp($ringkasan['total_belanja']) }}</strong><span>Seluruh pesanan selesai</span></div>
+    </section>
+
+    <div class="row r1">
+        <div class="stack">
+            {{-- PESANAN AKTIF --}}
+            <section class="panel" id="pesanan">
+                <div class="ph"><h2>Cucian sedang berjalan</h2><small>{{ count($pesananAktif) }} pesanan</small></div>
+                @forelse($pesananAktif as $o)
+                    <div class="order">
+                        <div class="oh">
+                            <div><b>{{ $o['kode'] }}</b><span>{{ $o['layanan'] }} · {{ rtrim(rtrim(number_format($o['berat'], 1, ',', '.'), '0'), ',') }} {{ str_contains($o['layanan'], 'Selimut') ? 'pcs' : 'kg' }}</span></div>
+                            <div class="eta"><b>{{ $rp($o['total']) }}</b><span>Selesai: {{ $o['estimasi'] }}</span></div>
+                        </div>
+                        <ol class="tracker">
+                            @foreach($steps as $i => $label)
+                                <li class="{{ $i + 1 < $o['tahap'] ? 'done' : ($i + 1 == $o['tahap'] ? 'now' : '') }}">{{ $label }}</li>
+                            @endforeach
+                        </ol>
+                    </div>
+                @empty
+                    <div class="empty">Belum ada cucian aktif. Setelah Anda memesan, tahapan cucian akan tampil di sini.</div>
+                @endforelse
+            </section>
+
+            {{-- RIWAYAT --}}
+            <section class="panel" id="riwayat">
+                <div class="ph"><h2>Riwayat pesanan</h2><a href="#">Lihat semua</a></div>
+                <div class="tbl">
+                    <table>
+                        <thead><tr><th>Kode</th><th>Tanggal</th><th>Layanan</th><th class="r">Total</th><th>Status</th></tr></thead>
+                        <tbody>
+                        @forelse($riwayat as $h)
+                            <tr>
+                                <td class="k">{{ $h['kode'] }}</td>
+                                <td>{{ $h['tgl'] }}</td>
+                                <td>{{ $h['layanan'] }}<span class="sub">{{ rtrim(rtrim(number_format($h['berat'], 1, ',', '.'), '0'), ',') }} {{ str_contains($h['layanan'], 'Selimut') ? 'pcs' : (str_contains($h['layanan'], 'Sepatu') ? 'pasang' : 'kg') }}</span></td>
+                                <td class="r">{{ $rp($h['total']) }}</td>
+                                <td><span class="badge {{ $badge[$h['status']] ?? 'b-gray' }}">{{ $h['status'] }}</span></td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="5" class="sub">Belum ada riwayat pesanan.</td></tr>
+                        @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            {{-- HARGA --}}
+            <section class="panel" id="harga">
+                <div class="ph"><h2>Layanan &amp; harga</h2><small>Dihitung per satuan</small></div>
+                @foreach($daftarLayanan as $s)
+                    <div class="price">
+                        <div><b>{{ $s['nama'] }}</b><span>Selesai ± {{ $s['durasi'] }}</span></div>
+                        <div class="amt">{{ $rp($s['harga']) }}<span style="display:block;font-weight:400">per {{ $s['satuan'] }}</span></div>
                     </div>
                 @endforeach
-            </div>
+            </section>
+        </div>
 
-            {{-- Grafik --}}
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <div class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
-                    <h3 class="mb-4 font-semibold text-gray-800">Pertumbuhan Pelanggan (12 Bulan)</h3>
-                    <div class="relative h-72">
-                        <canvas id="grafikPertumbuhan"></canvas>
-                    </div>
+        <div class="stack">
+            {{-- JADWAL --}}
+            <section class="panel info">
+                <div class="ph"><h2>Jadwal berikutnya</h2></div>
+                @if($jadwal)
+                    <span class="tag">{{ $jadwal['tipe'] }}</span>
+                    <b>{{ $jadwal['waktu'] }}</b>
+                    <span>{{ $jadwal['alamat'] }}</span>
+                @else
+                    <div class="empty">Tidak ada jadwal jemput atau antar.</div>
+                @endif
+            </section>
+
+            {{-- STEMPEL --}}
+            <section class="panel">
+                <div class="ph"><h2>Kartu stempel</h2><small>{{ $loyalti['stempel'] }} dari {{ $loyalti['target'] }}</small></div>
+                <div class="stamps" aria-label="{{ $loyalti['stempel'] }} dari {{ $loyalti['target'] }} stempel">
+                    @for($i = 1; $i <= $loyalti['target']; $i++)
+                        <div class="stamp {{ $i <= $loyalti['stempel'] ? 'on' : '' }} {{ $i == $loyalti['target'] ? 'gift' : '' }}">{{ $i == $loyalti['target'] ? '🎁' : $i }}</div>
+                    @endfor
                 </div>
+                <p class="hint">
+                    @if($sisaStempel > 0) {{ $sisaStempel }} pesanan lagi untuk dapat cuci gratis 3 kg. @else Selamat, cuci gratis 3 kg sudah bisa Anda tukar di kasir. @endif
+                </p>
+            </section>
 
-                <div class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="mb-4 font-semibold text-gray-800">Performa Bulan Ini</h3>
+            {{-- PROMO --}}
+            @if($promo)
+                <section class="panel promo"><h2>{{ $promo['judul'] }}</h2><p>{{ $promo['isi'] }}</p></section>
+            @endif
 
-                    @if (is_null($pertumbuhan))
-                        <p class="text-2xl font-bold text-gray-400">Belum ada pembanding</p>
-                    @else
-                        <p class="text-4xl font-bold {{ $pertumbuhan >= 0 ? 'text-green-600' : 'text-red-600' }}">
-                            {{ $pertumbuhan > 0 ? '+' : '' }}{{ $pertumbuhan }}%
-                        </p>
-                        <p class="text-sm text-gray-500">dibanding bulan lalu</p>
-                    @endif
+            {{-- DATA DIRI --}}
+            <section class="panel">
+                <div class="ph"><h2>Data diri</h2>
+                    <a href="{{ Route::has('customer.profile.edit') ? route('customer.profile.edit') : url('/profile') }}">Edit</a></div>
+                <dl class="rows">
+                    @foreach($fields as $label => $val)
+                        <div><dt>{{ $label }}</dt><dd class="{{ $val ? '' : 'none' }}">{{ $val ?: 'Belum diisi' }}</dd></div>
+                    @endforeach
+                </dl>
+                <div class="bar" role="progressbar" aria-valuenow="{{ $kelengkapan }}" aria-valuemin="0" aria-valuemax="100" style="margin-top:14px"><i></i></div>
+                <p class="hint">
+                    @if($kelengkapan < 100) Data {{ $kelengkapan }}% lengkap. Belum diisi: {{ $missing }}. @else Data Anda sudah lengkap. @endif
+                </p>
+            </section>
 
-                    <div class="relative mt-6 h-40">
-                        <canvas id="grafikBanding"></canvas>
-                    </div>
-                </div>
-            </div>
-
-            {{-- Tabel dan aktivitas --}}
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
-                <div class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
-                    <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <h3 class="font-semibold text-gray-800">10 Pelanggan Terbaru</h3>
-                        <input type="search" id="cariPelanggan" placeholder="Cari di tabel..."
-                            class="rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500">
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left text-sm">
-                            <thead class="bg-gray-50 text-xs uppercase text-gray-500">
-                                <tr>
-                                    <th class="px-4 py-3">No</th>
-                                    <th class="px-4 py-3">Nama</th>
-                                    <th class="px-4 py-3">Email</th>
-                                    <th class="px-4 py-3">Telepon</th>
-                                    <th class="px-4 py-3">Terdaftar</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100">
-                                @forelse ($pelangganTerbaru as $pelanggan)
-                                    <tr class="baris-pelanggan hover:bg-gray-50">
-                                        <td class="px-4 py-3">{{ $loop->iteration }}</td>
-                                        <td class="px-4 py-3 font-medium text-gray-800">{{ $pelanggan->nama ?? '-' }}</td>
-                                        <td class="px-4 py-3">{{ $pelanggan->email ?? '-' }}</td>
-                                        <td class="px-4 py-3">{{ $pelanggan->telepon ?? '-' }}</td>
-                                        <td class="px-4 py-3">{{ $pelanggan->created_at?->format('d/m/Y') ?? '-' }}</td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="px-4 py-10 text-center text-gray-400">Belum ada pelanggan.</td>
-                                    </tr>
-                                @endforelse
-                                <tr id="tidakDitemukan" class="hidden">
-                                    <td colspan="5" class="px-4 py-6 text-center text-gray-400">Data tidak ditemukan.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div class="rounded-xl bg-white p-5 shadow-sm">
-                    <h3 class="mb-4 font-semibold text-gray-800">Aktivitas Terbaru</h3>
-                    <ul class="space-y-4">
-                        @forelse ($pelangganTerbaru->take(5) as $pelanggan)
-                            <li class="flex items-center gap-3">
-                                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-semibold text-indigo-700">
-                                    {{ mb_strtoupper(mb_substr($pelanggan->nama ?? '?', 0, 1)) }}
-                                </span>
-                                <div>
-                                    <p class="text-sm font-medium text-gray-800">{{ $pelanggan->nama ?? '-' }}</p>
-                                    <p class="text-xs text-gray-400">
-                                        Mendaftar {{ $pelanggan->created_at?->locale('id')->diffForHumans() ?? '-' }}
-                                    </p>
-                                </div>
-                            </li>
-                        @empty
-                            <li class="text-sm text-gray-400">Belum ada aktivitas.</li>
-                        @endforelse
-                    </ul>
-
-                    <a href="{{ route('profile.edit') }}"
-                        class="mt-6 block rounded-lg bg-gray-100 px-4 py-2 text-center text-sm text-gray-700 hover:bg-gray-200">
-                        Kelola Profil
-                    </a>
-                </div>
-            </div>
+            {{-- MENU --}}
+            <section class="panel menu">
+                <div class="ph"><h2>Menu cepat</h2></div>
+                <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun &amp; kata sandi</a>
+                @if(Route::has('logout'))
+                    <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
+                @endif
+            </section>
         </div>
     </div>
+</main>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <script>
-        const opsi = {
-            responsive: true,
-            maintainAspectRatio: false,
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
-        };
-
-        new Chart(document.getElementById('grafikPertumbuhan'), {
-            data: {
-                labels: @json($grafikLabel),
-                datasets: [
-                    { type: 'line', label: 'Total kumulatif', data: @json($grafikTotal), borderColor: '#ec4899', backgroundColor: '#ec4899', tension: 0.3 },
-                    { type: 'bar', label: 'Pelanggan baru', data: @json($grafikBaru), backgroundColor: '#6366f1', borderRadius: 6 }
-                ]
-            },
-            options: opsi
-        });
-
-        new Chart(document.getElementById('grafikBanding'), {
-            type: 'bar',
-            data: {
-                labels: ['Bulan lalu', 'Bulan ini'],
-                datasets: [{ data: [{{ $bulanLalu }}, {{ $bulanIni }}], backgroundColor: ['#d1d5db', '#6366f1'], borderRadius: 6 }]
-            },
-            options: { ...opsi, plugins: { legend: { display: false } } }
-        });
-
-        document.getElementById('cariPelanggan').addEventListener('input', function () {
-            const kata = this.value.toLowerCase();
-            const baris = document.querySelectorAll('.baris-pelanggan');
-            let cocok = 0;
-
-            baris.forEach(function (tr) {
-                const tampil = tr.textContent.toLowerCase().includes(kata);
-                tr.classList.toggle('hidden', !tampil);
-                if (tampil) cocok++;
-            });
-
-            document.getElementById('tidakDitemukan').classList.toggle('hidden', baris.length === 0 || cocok > 0);
-        });
-    </script>
-</x-app-layout>
+</body>
+</html>
