@@ -34,7 +34,7 @@ class CustomerDashboardController extends Controller
     /** SATU-SATUNYA bagian yang perlu disesuaikan: cara akun terhubung ke tabel `pelanggan`. */
     private function cariPelanggan($user)
     {
-        return DB::table('pelanggan')->where('id', $user->pelanggan_id ?? 0)->first();
+        return DB::table('pelanggan')->where('user_id', $user->id)->first();
     }
 
     private function dataTransaksi(int $pelangganId): array
