@@ -194,7 +194,11 @@ dd.none{color:#9db0bd;font-weight:400}
         Laundry
     </a>
     <nav class="links" aria-label="Menu utama">
-        <a class="on" href="#">Dasbor</a><a href="#pesanan">Pesanan saya</a><a href="#harga">Layanan &amp; harga</a><a href="#riwayat">Riwayat</a>
+        <a class="on" href="#">Dasbor</a>
+        <a href="#pesanan">Pesanan saya</a>
+        <a href="#harga">Layanan &amp; harga</a>
+        <a href="#riwayat">Riwayat</a>
+        <a href="{{ route('laporan.transaksi') }}">Laporan PDF</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>

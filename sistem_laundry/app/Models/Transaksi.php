@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Transaksi extends Model
 {
-<<<<<<< HEAD
+
     /** Urutan status. Status hanya boleh maju satu langkah. */
     public const STATUS = [
         'diterima' => 'Diterima',
@@ -58,7 +58,3 @@ class Transaksi extends Model
             && $this->estimasi_selesai?->isPast() === true;
     }
 }
-=======
-    //
-}
->>>>>>> f5b24b2927d02c83b1aee80615da01ec9d542f92

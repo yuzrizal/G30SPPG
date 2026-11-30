@@ -11,10 +11,14 @@
                 </div>
 
                 <!-- Navigation Links -->
-                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
+                <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex items-center">
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    <a href="{{ route('laporan.transaksi') }}" class="text-sm font-medium text-gray-700 hover:text-blue-600">
+                        Laporan PDF
+                    </a>
                 </div>
             </div>
 
@@ -70,6 +74,10 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            <a href="{{ route('laporan.transaksi') }}" class="block ps-3 pe-4 py-2 text-sm font-medium text-gray-700 hover:text-blue-600">
+                Laporan PDF
+            </a>
         </div>
 
         <!-- Responsive Settings Options -->
