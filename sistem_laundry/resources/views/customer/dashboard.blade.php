@@ -40,9 +40,14 @@
         ['nama'=>'Selimut & Bedcover','harga'=>45000,'satuan'=>'pcs','durasi'=>'3 hari'],
         ['nama'=>'Sepatu','harga'=>35000,'satuan'=>'pasang','durasi'=>'3 hari'],
     ];
-    $jadwal = $jadwal ?? ['tipe'=>'Jemput', 'waktu'=>'Senin, 30 Nov 2026 · 09.30', 'alamat'=>'Jl. Diponegoro 21, Salatiga'];
+    // Jadwal & promo: data contoh hanya di mode demo; bila controller mengirim null, bagian ini disembunyikan.
+    $jadwal = $demo
+        ? ($jadwal ?? ['tipe'=>'Jemput', 'waktu'=>'Senin, 30 Nov 2026 · 09.30', 'alamat'=>'Jl. Diponegoro 21, Salatiga'])
+        : ($jadwal ?? null);
     $loyalti = $loyalti ?? ['stempel'=>7, 'target'=>10];
-    $promo = $promo ?? ['judul'=>'Diskon 15% untuk cuci selimut', 'isi'=>'Berlaku sampai 7 Desember 2026. Tunjukkan kode SELIMUT15 ke kasir.'];
+    $promo = $demo
+        ? ($promo ?? ['judul'=>'Diskon 15% untuk cuci selimut', 'isi'=>'Berlaku sampai 7 Desember 2026. Tunjukkan kode SELIMUT15 ke kasir.'])
+        : ($promo ?? null);
 
     $steps = ['Diterima','Dicuci','Dikeringkan','Disetrika','Siap diambil'];
     $badge = ['Diterima'=>'b-gray','Dicuci'=>'b-blue','Dikeringkan'=>'b-aqua','Disetrika'=>'b-violet','Siap diambil'=>'b-green','Selesai'=>'b-gray','Dibatalkan'=>'b-red'];
@@ -153,7 +158,7 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
 
 /* HARGA */
 .price{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
-.price:first-of-type{border-top:0}
+.ph+.price{border-top:0}
 .price b{display:block;font-size:.95rem} .price span{color:var(--muted);font-size:.82rem}
 .price .amt{text-align:right;font-weight:700;color:var(--deep);white-space:nowrap}
 
@@ -172,7 +177,7 @@ dl.rows div{display:grid;grid-template-columns:96px 1fr;padding:10px 0;border-to
 dl.rows dt{color:var(--muted)} dl.rows dd{font-weight:600;word-break:break-word}
 dd.none{color:#9db0bd;font-weight:400}
 .bar{height:10px;border-radius:99px;background:var(--foam);overflow:hidden;margin:6px 0 10px}
-.bar i{display:block;height:100%;width:{{ $kelengkapan }}%;background:linear-gradient(90deg,var(--aqua),var(--sun));border-radius:inherit}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--aqua),var(--sun));border-radius:inherit}
 .hint{color:var(--muted);font-size:.88rem}
 .menu a,.menu button{display:block;width:100%;text-align:center;padding:11px;border-radius:10px;font:600 .92rem 'Figtree';cursor:pointer}
 .menu a{background:var(--foam);color:var(--deep);border:1px solid var(--line);margin-bottom:10px}.menu a:hover{background:#d9f0f5}
@@ -194,11 +199,7 @@ dd.none{color:#9db0bd;font-weight:400}
         Laundry
     </a>
     <nav class="links" aria-label="Menu utama">
-        <a class="on" href="#">Dasbor</a>
-        <a href="#pesanan">Pesanan saya</a>
-        <a href="#harga">Layanan &amp; harga</a>
-        <a href="#riwayat">Riwayat</a>
-        <a href="{{ route('laporan.transaksi') }}">Laporan PDF</a>
+        <a class="on" href="#">Dasbor</a><a href="#pesanan">Pesanan saya</a><a href="#harga">Layanan &amp; harga</a><a href="#riwayat">Riwayat</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -302,16 +303,14 @@ dd.none{color:#9db0bd;font-weight:400}
 
         <div class="stack">
             {{-- JADWAL --}}
-            <section class="panel info">
-                <div class="ph"><h2>Jadwal berikutnya</h2></div>
-                @if($jadwal)
+            @if($jadwal)
+                <section class="panel info">
+                    <div class="ph"><h2>Jadwal berikutnya</h2></div>
                     <span class="tag">{{ $jadwal['tipe'] }}</span>
                     <b>{{ $jadwal['waktu'] }}</b>
                     <span>{{ $jadwal['alamat'] }}</span>
-                @else
-                    <div class="empty">Tidak ada jadwal jemput atau antar.</div>
-                @endif
-            </section>
+                </section>
+            @endif
 
             {{-- STEMPEL --}}
             <section class="panel">
@@ -340,7 +339,7 @@ dd.none{color:#9db0bd;font-weight:400}
                         <div><dt>{{ $label }}</dt><dd class="{{ $val ? '' : 'none' }}">{{ $val ?: 'Belum diisi' }}</dd></div>
                     @endforeach
                 </dl>
-                <div class="bar" role="progressbar" aria-valuenow="{{ $kelengkapan }}" aria-valuemin="0" aria-valuemax="100" style="margin-top:14px"><i></i></div>
+                <div class="bar" role="progressbar" aria-valuenow="{{ $kelengkapan }}" aria-valuemin="0" aria-valuemax="100" style="margin-top:14px"><i style="width: {{ $kelengkapan }}%"></i></div>
                 <p class="hint">
                     @if($kelengkapan < 100) Data {{ $kelengkapan }}% lengkap. Belum diisi: {{ $missing }}. @else Data Anda sudah lengkap. @endif
                 </p>
