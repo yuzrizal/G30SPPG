@@ -11,10 +11,17 @@ class Layanan extends Model
 
     protected $fillable = [
         'nama',
+        'slug',
         'satuan',
         'tarif',
         'durasi_jam',
         'aktif',
+        'gambar',
+        'deskripsi',
+    ];
+
+    protected $casts = [
+        'aktif' => 'boolean',
     ];
 
     public function detailTransaksi(): HasMany

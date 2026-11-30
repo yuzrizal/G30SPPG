@@ -1,36 +1,60 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PesananController;
+use App\Http\Controllers\Customer\OrderController;
 
+// Halaman awal: arahkan sesuai status login
 Route::get('/', function () {
-    return redirect()->route('pesanan.index');
+    if (! auth()->check()) {
+        return redirect()->route('login');
+    }
+
+    return auth()->user()->role === 'admin'
+        ? redirect()->route('admin.dashboard')
+        : redirect()->route('customer.dashboard');
 });
 
-// CRUD Pelanggan
-Route::resource('pelanggan', PelangganController::class);
+// Semua route di bawah ini wajib login
+Route::middleware('auth')->group(function () {
 
-// CRUD Pesanan
-Route::get('/pesanan', [PesananController::class, 'index'])
-    ->name('pesanan.index');
+    // Dashboard pelanggan
+    Route::get('/dashboard', function () {
+        return view('customer.dashboard');
+    })->name('customer.dashboard');
 
-Route::get('/pesanan/create', [PesananController::class, 'create'])
-    ->name('pesanan.create');
+    // Pesanan pelanggan (CRUD): customer.orders.*
+    Route::prefix('customer')->name('customer.')->group(function () {
+        Route::resource('orders', OrderController::class)
+            ->parameters(['orders' => 'transaksi']);
+    });
 
-Route::post('/pesanan', [PesananController::class, 'store'])
-    ->name('pesanan.store');
+    // CRUD Pelanggan
+    Route::resource('pelanggan', PelangganController::class);
 
-Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])
-    ->name('pesanan.show');
+    // CRUD Pesanan
+    Route::get('/pesanan', [PesananController::class, 'index'])
+        ->name('pesanan.index');
 
-Route::patch('/pesanan/{pesanan}/status', [
-    PesananController::class,
-    'updateStatus'
-])->name('pesanan.status');
+    Route::get('/pesanan/create', [PesananController::class, 'create'])
+        ->name('pesanan.create');
 
-Route::delete('/pesanan/{pesanan}', [
-    PesananController::class,
-    'destroy'
-])->name('pesanan.destroy');
+    Route::post('/pesanan', [PesananController::class, 'store'])
+        ->name('pesanan.store');
+
+    Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])
+        ->name('pesanan.show');
+
+    Route::patch('/pesanan/{pesanan}/status', [PesananController::class, 'updateStatus'])
+        ->name('pesanan.status');
+
+    Route::delete('/pesanan/{pesanan}', [PesananController::class, 'destroy'])
+        ->name('pesanan.destroy');
+});
+
+// Route auth bawaan Breeze (login, register, dll.)
+require __DIR__ . '/auth.php';
+
+// Route khusus admin
+require __DIR__ . '/admin.php';

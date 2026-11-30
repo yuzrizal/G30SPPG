@@ -4,12 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\Layanan;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Str;
 
 class LayananSeeder extends Seeder
 {
     public function run(): void
     {
-        // Tarif hanya contoh, sesuaikan dari menu Layanan.
         foreach ([
             ['Cuci + Setrika', 'kg', 9000, 48],
             ['Cuci Kering', 'kg', 6000, 48],
@@ -17,7 +17,16 @@ class LayananSeeder extends Seeder
             ['Selimut & Bedcover', 'pcs', 45000, 72],
             ['Sepatu', 'pcs', 30000, 72],
         ] as [$nama, $satuan, $tarif, $jam]) {
-            Layanan::firstOrCreate(['nama' => $nama], ['satuan' => $satuan, 'tarif' => $tarif, 'durasi_jam' => $jam]);
+            Layanan::updateOrCreate(
+                ['nama' => $nama],
+                [
+                    'slug'       => Str::slug($nama),
+                    'satuan'     => $satuan,
+                    'tarif'      => $tarif,
+                    'durasi_jam' => $jam,
+                    'aktif'      => true,
+                ]
+            );
         }
     }
 }
