@@ -6,9 +6,9 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-        public function up(): void
+    public function up(): void
     {
-        if (! Schema::hasColumn('users', 'role')) {    // ← GANTI dengan ini
+        if (! Schema::hasColumn('users', 'role')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->string('role', 20)->default('customer');
             });
@@ -16,6 +16,7 @@ return new class extends Migration
 
         Schema::create('pelanggan', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('nama', 100);
             $table->string('telepon', 20)->unique();
             $table->string('alamat', 255)->nullable();
