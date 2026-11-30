@@ -41,7 +41,7 @@ class OrderController extends Controller
     {
         return view('customer.orders.form', [
             'order'     => null,
-            'layanan'   => Layanan::where('aktif', true)->get(),
+            'layanan'   => Layanan::where('aktif', true)->orderBy('nama')->get(),
             'bahan'     => self::BAHAN,
             'pelanggan' => $this->pelanggan(),
             'dipilih'   => Layanan::where('slug', $request->query('layanan'))->value('id'),
@@ -87,7 +87,7 @@ class OrderController extends Controller
 
         return view('customer.orders.form', [
             'order'     => $transaksi->load('detail'),
-            'layanan'   => Layanan::where('aktif', true)->get(),
+            'layanan'   => Layanan::where('aktif', true)->orderBy('nama')->get(),
             'bahan'     => self::BAHAN,
             'pelanggan' => $this->pelanggan(),
             'dipilih'   => null,
@@ -121,6 +121,34 @@ class OrderController extends Controller
         $transaksi->delete(); // detail ikut terhapus (cascade)
 
         return redirect()->route('customer.orders.index')->with('success', 'Pesanan dibatalkan.');
+    }
+
+    public function bayar(Transaksi $transaksi)
+    {
+        $this->milikSaya($transaksi);
+
+        if ($transaksi->lunas()) {
+            return redirect()->route('customer.orders.nota', $transaksi)
+                ->with('success', 'Pesanan ini sudah lunas.');
+        }
+
+        if (! in_array($transaksi->status, ['selesai', 'diambil'], true)) {
+            return back()->with('error', 'Pembayaran dapat dilakukan setelah pesanan selesai diproses.');
+        }
+
+        $transaksi->update(['dibayar_pada' => now()]);
+
+        return redirect()->route('customer.orders.nota', $transaksi)
+            ->with('success', 'Pembayaran berhasil! Silakan cetak atau simpan nota PDF Anda.');
+    }
+
+    public function nota(Transaksi $transaksi)
+    {
+        $this->milikSaya($transaksi);
+
+        return view('customer.orders.nota', [
+            'order' => $transaksi->load('pelanggan', 'detail.layanan'),
+        ]);
     }
 
     private function validasi(Request $request, bool $cekTelepon = true): array

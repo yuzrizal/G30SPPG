@@ -18,7 +18,7 @@ class DatabaseSeeder extends Seeder
         User::create([
             'name' => 'Admin',
             'email' => 'admin@laundry.test',
-            'password' => 'password123',
+            'password' => '     ',
             'role' => 'admin',
         ]);
 

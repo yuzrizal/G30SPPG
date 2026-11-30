@@ -28,6 +28,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('customer')->name('customer.')->group(function () {
         Route::resource('orders', OrderController::class)
             ->parameters(['orders' => 'transaksi']);
+        Route::patch('orders/{transaksi}/bayar', [OrderController::class, 'bayar'])->name('orders.bayar');
+        Route::get('orders/{transaksi}/nota', [OrderController::class, 'nota'])->name('orders.nota');
     });
 
     // CRUD Pelanggan

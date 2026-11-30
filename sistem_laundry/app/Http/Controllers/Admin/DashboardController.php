@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\DetailTransaksi;
+use App\Models\Layanan;
 use App\Models\Pelanggan;
 use App\Models\Transaksi;
 use Illuminate\Support\Facades\Schema;
@@ -12,7 +12,6 @@ class DashboardController extends Controller
 {
     public function __invoke()
     {
-        // Pastikan semua tabel sudah ada sebelum menjalankan query.
         $belumAda = collect(['pelanggan', 'layanan', 'transaksi', 'detail_transaksi'])
             ->reject(fn ($tabel) => Schema::hasTable($tabel));
 
@@ -24,62 +23,139 @@ class DashboardController extends Controller
         }
 
         $hariIni = today();
-        $kemarin = today()->subDay();
 
-        // Jumlah transaksi per status (kolom transaksi.status).
-        $jumlah = [];
-
-        foreach (['diterima', 'dicuci', 'selesai'] as $status) {
-            $jumlah[$status] = Transaksi::query()->where('status', $status)->count();
-        }
-
-        // Pendapatan dihitung dari tanggal pembayaran.
-        $pendapatan = fn ($tgl) => (int) Transaksi::whereDate('dibayar_pada', $tgl)->sum('total');
-
-        $kpi = [
-            'pesanan_hari_ini' => Transaksi::whereDate('created_at', $hariIni)->count(),
-            'pesanan_kemarin' => Transaksi::whereDate('created_at', $kemarin)->count(),
-            'pendapatan_hari_ini' => $pendapatan($hariIni),
-            'pendapatan_kemarin' => $pendapatan($kemarin),
-            'diproses' => (int) ($jumlah['diterima'] ?? 0) + (int) ($jumlah['dicuci'] ?? 0),
-            'siap_diambil' => (int) ($jumlah['selesai'] ?? 0),
+        $ringkasan = [
+            'pesanan_hari_ini'    => Transaksi::whereDate('created_at', $hariIni)->count(),
+            'pendapatan_hari_ini' => (int) Transaksi::whereDate('dibayar_pada', $hariIni)->sum('total'),
+            'diproses'            => Transaksi::whereIn('status', ['diterima', 'dicuci'])->count(),
+            'siap_diambil'        => Transaksi::where('status', 'selesai')->count(),
+            'belum_bayar'         => Transaksi::whereNull('dibayar_pada')->count(),
+            'belum_bayar_total'   => (int) Transaksi::whereNull('dibayar_pada')->sum('total'),
+            'pelanggan_total'     => Pelanggan::count(),
+            'pelanggan_baru'      => Pelanggan::where('created_at', '>=', now()->startOfMonth())->count(),
         ];
 
-        $pendapatanMingguan = collect(range(6, 0))->map(function ($i) use ($pendapatan) {
+        $formatDetail = function (Transaksi $t): array {
+            $satuans = $t->detail->pluck('layanan.satuan')->filter()->unique();
+
+            return [
+                'layanan' => $t->detail->pluck('layanan.nama')->filter()->unique()->implode(', ') ?: '-',
+                'berat'   => (float) $t->detail->sum('jumlah'),
+                'satuan'  => $satuans->count() === 1 ? $satuans->first() : 'item',
+            ];
+        };
+
+        $urutanStatus = ['diterima' => 1, 'dicuci' => 2, 'selesai' => 3];
+
+        $antrean = Transaksi::with('pelanggan', 'detail.layanan')
+            ->whereIn('status', ['diterima', 'dicuci', 'selesai'])
+            ->latest('id')
+            ->get()
+            ->sortBy(fn ($t) => $urutanStatus[$t->status] ?? 9)
+            ->map(function (Transaksi $t) use ($formatDetail) {
+                $info = $formatDetail($t);
+
+                return [
+                    'id'          => $t->id,
+                    'kode'        => $t->kode ?: 'LD-' . str_pad((string) $t->id, 4, '0', STR_PAD_LEFT),
+                    'pelanggan'   => $t->pelanggan?->nama ?? 'Pelanggan',
+                    'layanan'     => $info['layanan'],
+                    'berat'       => $info['berat'],
+                    'satuan'      => $info['satuan'],
+                    'tahap'       => match ($t->status) {
+                        'diterima' => 1,
+                        'dicuci'   => 2,
+                        'selesai'  => 5,
+                        default    => 5,
+                    },
+                    'next_status' => $t->statusBerikutnya(),
+                    'next_label'  => match ($t->status) {
+                        'diterima' => 'Terima & Cuci',
+                        'dicuci'   => 'Selesai (Siap diambil)',
+                        'selesai'  => 'Serahkan ke pelanggan',
+                        default    => null,
+                    },
+                    'estimasi'    => $t->estimasi_selesai
+                        ? $t->estimasi_selesai->locale('id')->translatedFormat('d M, H.i')
+                        : '-',
+                    'total'       => (int) $t->total,
+                    'lunas'       => $t->lunas(),
+                    'metode'      => $t->metode ?? 'antar_sendiri',
+                ];
+            })
+            ->values()
+            ->all();
+
+        $pesananTerbaru = Transaksi::with('pelanggan', 'detail.layanan')
+            ->latest('id')
+            ->take(8)
+            ->get()
+            ->map(fn (Transaksi $t) => [
+                'id'        => $t->id,
+                'kode'      => $t->kode ?: 'LD-' . str_pad((string) $t->id, 4, '0', STR_PAD_LEFT),
+                'tgl'       => $t->created_at?->locale('id')->translatedFormat('d M Y') ?? '-',
+                'pelanggan' => $t->pelanggan?->nama ?? 'Pelanggan',
+                'layanan'   => $t->detail->pluck('layanan.nama')->filter()->unique()->implode(', ') ?: '-',
+                'total'     => (int) $t->total,
+                'status'    => Transaksi::STATUS[$t->status] ?? ucfirst($t->status),
+                'lunas'     => $t->lunas(),
+            ])
+            ->all();
+
+        $pendapatan7 = collect(range(6, 0))->map(function ($i) {
             $tgl = today()->subDays($i);
 
-            return ['hari' => $tgl->locale('id')->translatedFormat('D'), 'nilai' => $pendapatan($tgl)];
+            return [
+                'hari'  => $tgl->locale('id')->translatedFormat('D'),
+                'nilai' => (int) Transaksi::whereDate('dibayar_pada', $tgl)->sum('total'),
+            ];
         })->all();
 
-        $tahap = [
-            'Diterima' => (int) ($jumlah['diterima'] ?? 0),
-            'Dicuci' => (int) ($jumlah['dicuci'] ?? 0),
-            'Selesai' => (int) ($jumlah['selesai'] ?? 0),
-        ];
+        $daftarLayanan = Layanan::orderBy('nama')->get()
+            ->map(fn (Layanan $l) => [
+                'nama'   => $l->nama,
+                'harga'  => (int) $l->tarif,
+                'satuan' => $l->satuan,
+                'aktif'  => (bool) $l->aktif,
+            ])
+            ->all();
 
-        $pesananTerbaru = Transaksi::with('pelanggan', 'detail.layanan')->latest('id')->take(6)->get();
+        $jadwal = Transaksi::with('pelanggan')
+            ->whereIn('status', ['diterima', 'dicuci', 'selesai'])
+            ->where('metode', 'jemput')
+            ->whereDate('jadwal_jemput', $hariIni)
+            ->orderBy('jadwal_jemput')
+            ->get()
+            ->map(fn (Transaksi $t) => [
+                'jam'    => $t->jadwal_jemput?->format('H.i') ?? '-',
+                'tipe'   => 'Jemput',
+                'nama'   => $t->pelanggan?->nama ?? 'Pelanggan',
+                'alamat' => $t->alamat_jemput ?: '-',
+            ])
+            ->all();
 
-        $layananPopuler = DetailTransaksi::query()
-            ->join('layanan', 'layanan.id', '=', 'detail_transaksi.layanan_id')
-            ->where('detail_transaksi.created_at', '>=', now()->startOfMonth())
-            ->selectRaw('layanan.nama as nama, count(*) as jumlah')
-            ->groupBy('layanan.id', 'layanan.nama')
-            ->orderByDesc('jumlah')->take(5)->get();
+        $stok = [];
 
-        $pelangganBaru = Pelanggan::latest('id')->take(5)->get();
-
-        $peringatan = [];
-        $terlambat = Transaksi::whereIn('status', ['diterima', 'dicuci'])->where('estimasi_selesai', '<', now())->count();
-        if ($terlambat) {
-            $peringatan[] = ['jenis' => 'late', 'teks' => "$terlambat pesanan melewati estimasi selesai"];
-        }
-        $belumBayar = Transaksi::where('status', 'selesai')->whereNull('dibayar_pada')->count();
-        if ($belumBayar) {
-            $peringatan[] = ['jenis' => 'pay', 'teks' => "$belumBayar pesanan siap diambil belum dibayar"];
-        }
+        $pelangganBaru = Pelanggan::with('user')
+            ->latest('id')
+            ->take(5)
+            ->get()
+            ->map(fn (Pelanggan $c) => [
+                'nama'  => $c->nama,
+                'email' => $c->user?->email ?? $c->telepon ?? '-',
+                'tgl'   => $c->created_at?->locale('id')->translatedFormat('d M Y') ?? '-',
+            ])
+            ->all();
 
         return view('admin.dashboard', compact(
-            'kpi', 'pendapatanMingguan', 'tahap', 'pesananTerbaru', 'layananPopuler', 'pelangganBaru', 'peringatan'
+            'ringkasan',
+            'antrean',
+            'pesananTerbaru',
+            'pendapatan7',
+            'daftarLayanan',
+            'jadwal',
+            'stok',
+            'pelangganBaru'
         ));
     }
 }

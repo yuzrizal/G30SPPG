@@ -13,18 +13,16 @@
         @if($transaksi->bisaDiubah())
             <a class="btn sec" href="{{ route('admin.transaksi.edit', $transaksi) }}">Ubah</a>
         @endif
-        @unless($transaksi->lunas())
-            <form method="post" action="{{ route('admin.transaksi.bayar', $transaksi) }}" onsubmit="return confirm('Pembayaran sudah diterima?')">
-                @csrf @method('PATCH')
-                <button class="btn sec">Tandai lunas</button>
-            </form>
-        @endunless
         @if($lanjut)
-            <form method="post" action="{{ route('admin.transaksi.status', $transaksi) }}">
-                @csrf @method('PATCH')
-                <input type="hidden" name="status" value="{{ $lanjut }}">
-                <button class="btn pri">Ubah status ke {{ \App\Models\Transaksi::STATUS[$lanjut] }}</button>
-            </form>
+            @if($lanjut === 'diambil' && ! $transaksi->lunas())
+                <span class="badge b-gray">Menunggu pembayaran pelanggan</span>
+            @else
+                <form method="post" action="{{ route('admin.transaksi.status', $transaksi) }}">
+                    @csrf @method('PATCH')
+                    <input type="hidden" name="status" value="{{ $lanjut }}">
+                    <button class="btn pri">Ubah status ke {{ \App\Models\Transaksi::STATUS[$lanjut] }}</button>
+                </form>
+            @endif
         @endif
     </div>
 </div>

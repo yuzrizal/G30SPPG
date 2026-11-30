@@ -70,6 +70,7 @@ a{color:inherit;text-decoration:none}
 /* NOTICE */
 .notice{margin-top:18px;display:flex;gap:12px;align-items:center;padding:13px 18px;border-radius:16px;font-weight:600;font-size:.94rem}
 .n-ok{background:#d9f3e7;border:1px solid #a8dfc5;color:#145c3f}
+.n-err{background:#fde9e7;border:1px solid #f3c2be;color:#8f241d}
 
 /* PANEL & TABLE */
 .panel{margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px 26px}
@@ -96,6 +97,8 @@ th.c,td.c{text-align:right}
 .act:hover{background:#d9f0f5}
 .act.pri{background:var(--deep);border-color:var(--deep);color:#fff}
 .act.pri:hover{background:#092f4a}
+.act.pay{background:var(--sun);border-color:var(--sun);color:#3a2a00;font-weight:700}
+.act.pay:hover{background:#ffc85a}
 .act.del{background:#fff;border-color:#f1c4c1;color:var(--danger)}
 .act.del:hover{background:#fff1f0}
 
@@ -153,6 +156,9 @@ th.c,td.c{text-align:right}
     @if(session('success'))
         <div class="notice n-ok" role="status"><span aria-hidden="true">✓</span><div>{{ session('success') }}</div></div>
     @endif
+    @if(session('error'))
+        <div class="notice n-err" role="alert"><span aria-hidden="true">!</span><div>{{ session('error') }}</div></div>
+    @endif
 
     <section class="panel">
         <div class="ph">
@@ -181,10 +187,26 @@ th.c,td.c{text-align:right}
                     <tr>
                         <td class="k">{{ $o->kode }}</td>
                         <td>{{ $o->created_at->format('d M Y') }}</td>
-                        <td class="r">{{ $rp($o->total) }}</td>
-                        <td><span class="badge {{ $badge[$statusKey] ?? 'b-gray' }}">{{ ucfirst($o->status) }}</span></td>
+                        <td class="r">
+                            {{ $rp($o->total) }}
+                            <span style="display:block;font-size:.78rem;color:{{ $o->lunas() ? 'var(--ok)' : 'var(--muted)' }};font-weight:600">
+                                {{ $o->lunas() ? 'Lunas' : 'Belum bayar' }}
+                            </span>
+                        </td>
+                        <td><span class="badge {{ $badge[$statusKey] ?? 'b-gray' }}">{{ \App\Models\Transaksi::STATUS[$o->status] ?? ucfirst($o->status) }}</span></td>
                         <td class="c">
                             <div class="acts">
+                                @if($o->status === 'selesai' && ! $o->lunas())
+                                    <form method="POST" action="{{ route('customer.orders.bayar', $o) }}" style="display:inline"
+                                          onsubmit="return confirm('Bayar pesanan {{ $o->kode }} sebesar {{ $rp($o->total) }}?')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="act pay">Bayar</button>
+                                    </form>
+                                @endif
+                                @if($o->lunas())
+                                    <a class="act" href="{{ route('customer.orders.nota', $o) }}">Nota PDF</a>
+                                @endif
                                 <a class="act pri" href="{{ route('customer.orders.show', $o) }}">Detail</a>
                                 @if($o->status === 'diterima')
                                     <a class="act" href="{{ route('customer.orders.edit', $o) }}">Ubah</a>

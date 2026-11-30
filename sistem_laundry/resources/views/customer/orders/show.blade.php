@@ -9,15 +9,17 @@
     $steps = ['Diterima', 'Dicuci', 'Dikeringkan', 'Disetrika', 'Siap diambil'];
 
     $statusKey   = strtolower(str_replace('_', ' ', trim((string) ($order->status ?? ''))));
-    $statusLabel = $statusKey !== '' ? ucfirst($statusKey) : ucfirst((string) $order->status);
+    $statusLabel = \App\Models\Transaksi::STATUS[$order->status] ?? ($statusKey !== '' ? ucfirst($statusKey) : ucfirst((string) $order->status));
+    $lunas       = $order->lunas();
 
     $badgeMap = [
         'diterima'     => 'b-gray',
         'dicuci'       => 'b-blue',
         'dikeringkan'  => 'b-aqua',
         'disetrika'    => 'b-violet',
+        'selesai'      => 'b-green',
         'siap diambil' => 'b-green',
-        'selesai'      => 'b-gray',
+        'diambil'      => 'b-gray',
         'dibatalkan'   => 'b-red',
     ];
     $badgeClass = $badgeMap[$statusKey] ?? 'b-gray';
@@ -27,8 +29,9 @@
         'dicuci'       => 2,
         'dikeringkan'  => 3,
         'disetrika'    => 4,
+        'selesai'      => 5,
         'siap diambil' => 5,
-        'selesai'      => 6,
+        'diambil'      => 6,
     ];
     $tahap      = $tahapMap[$statusKey] ?? null;
     $dibatalkan = $statusKey === 'dibatalkan';
@@ -126,6 +129,7 @@ dl.rows dd{font-weight:600;word-break:break-word;color:var(--ink)}
 
 /* MENU AKSI */
 .btn{padding:11px 18px;border-radius:10px;font:600 .92rem 'Figtree';border:0;cursor:pointer;display:block;width:100%;text-align:center}
+.btn.sun{background:var(--sun);color:#3a2a00;font-weight:700;margin-bottom:10px} .btn.sun:hover{background:#ffc85a}
 .btn.pri{background:var(--deep);color:#fff} .btn.pri:hover{background:#092f4a}
 .btn.sec{background:var(--foam);color:var(--deep);border:1px solid var(--line);margin-top:10px} .btn.sec:hover{background:#d9f0f5}
 
@@ -250,6 +254,17 @@ dl.rows dd{font-weight:600;word-break:break-word;color:var(--ink)}
                         <dd><span class="badge {{ $badgeClass }}">{{ $statusLabel }}</span></dd>
                     </div>
                     <div>
+                        <dt>Pembayaran</dt>
+                        <dd>
+                            @if($lunas)
+                                <span class="badge b-green">Lunas</span>
+                                <span style="display:block;font-size:.8rem;color:var(--muted);font-weight:400;margin-top:4px">{{ $order->dibayar_pada->locale('id')->translatedFormat('d M Y, H.i') }}</span>
+                            @else
+                                <span class="badge b-red">Belum dibayar</span>
+                            @endif
+                        </dd>
+                    </div>
+                    <div>
                         <dt>Metode</dt>
                         <dd><span class="tag">{{ $order->metode === 'jemput' ? 'Dijemput' : 'Antar sendiri' }}</span></dd>
                     </div>
@@ -278,7 +293,16 @@ dl.rows dd{font-weight:600;word-break:break-word;color:var(--ink)}
 
             {{-- NAVIGASI CEPAT --}}
             <section class="panel">
-                <div class="ph"><h2>Navigasi</h2></div>
+                <div class="ph"><h2>Aksi &amp; navigasi</h2></div>
+                @if($order->status === 'selesai' && ! $lunas)
+                    <form method="POST" action="{{ route('customer.orders.bayar', $order) }}" onsubmit="return confirm('Bayar pesanan {{ $order->kode }} sebesar {{ $rp($order->total) }}?')">
+                        @csrf @method('PATCH')
+                        <button type="submit" class="btn sun">Bayar sekarang ({{ $rp($order->total) }})</button>
+                    </form>
+                @endif
+                @if($lunas)
+                    <a href="{{ route('customer.orders.nota', $order) }}" class="btn sun">Print / Simpan PDF Nota</a>
+                @endif
                 <a href="{{ route('customer.orders.index') }}" class="btn pri">Kembali ke Pesanan Saya</a>
                 <a href="{{ route('customer.dashboard') }}" class="btn sec">Kembali ke Dasbor</a>
             </section>

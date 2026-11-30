@@ -103,7 +103,7 @@ class TransaksiController extends Controller
         }
 
         if ($baru === 'diambil' && ! $transaksi->lunas()) {
-            return back()->with('gagal', 'Tandai lunas dulu sebelum cucian diambil.');
+            return back()->with('gagal', 'Pesanan belum dibayar oleh pelanggan.');
         }
 
         $transaksi->status = $baru;
@@ -113,16 +113,6 @@ class TransaksiController extends Controller
         $transaksi->save();
 
         return back()->with('sukses', "Status {$transaksi->kode} menjadi " . Transaksi::STATUS[$baru] . '.');
-    }
-
-    public function bayar(Transaksi $transaksi)
-    {
-        if (! $transaksi->lunas()) {
-            $transaksi->dibayar_pada = now();
-            $transaksi->save();
-        }
-
-        return back()->with('sukses', "{$transaksi->kode} sudah lunas.");
     }
 
     private function form(Transaksi $transaksi)

@@ -24,6 +24,11 @@ class Layanan extends Model
         'aktif' => 'boolean',
     ];
 
+    public function detail(): HasMany
+    {
+        return $this->hasMany(DetailTransaksi::class);
+    }
+
     public function detailTransaksi(): HasMany
     {
         return $this->hasMany(DetailTransaksi::class);

@@ -223,7 +223,12 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
         Laundry <em>Admin</em>
     </a>
     <nav class="links" aria-label="Menu admin">
-        <a class="on" href="#">Dasbor</a><a href="#antrean">Antrean</a><a href="#pesanan">Pesanan</a><a href="#layanan">Layanan</a><a href="#pelanggan">Pelanggan</a><a href="#stok">Stok</a>
+        <a class="on" href="{{ $link('admin.dashboard', url('/admin/dashboard')) }}">Dasbor</a>
+        <a href="#antrean">Antrean</a>
+        <a href="{{ $link('admin.transaksi.index', '#pesanan') }}">Pesanan</a>
+        <a href="{{ $link('admin.layanan.index', '#layanan') }}">Layanan</a>
+        <a href="{{ $link('admin.pelanggan.index', '#pelanggan') }}">Pelanggan</a>
+        <a href="#stok">Stok</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -233,8 +238,11 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
         <div class="demo">Data pada halaman ini masih contoh. Kirim data asli dari DashboardController (ringkasan, antrean, pesananTerbaru, pendapatan7, daftarLayanan, jadwal, stok, pelangganBaru).</div>
     @endif
 
-    @if(session('success'))
-        <div class="notice n-ok" role="status"><span aria-hidden="true">✅</span><div>{{ session('success') }}</div></div>
+    @if(session('success') || session('sukses'))
+        <div class="notice n-ok" role="status"><span aria-hidden="true">✅</span><div>{{ session('success') ?? session('sukses') }}</div></div>
+    @endif
+    @if(session('error') || session('gagal'))
+        <div class="notice n-pay" role="alert"><span aria-hidden="true">⚠️</span><div>{{ session('error') ?? session('gagal') }}</div></div>
     @endif
 
     {{-- HEADER --}}
@@ -244,8 +252,8 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
             <h1>{{ $salam }}, {{ $user->name }}.</h1>
         </div>
         <div class="btns">
-            <a class="btn sun" href="{{ $link('admin.orders.create') }}">+ Pesanan baru</a>
-            <a class="btn sec" href="{{ $link('admin.customers.create') }}">+ Pelanggan</a>
+            <a class="btn sun" href="{{ $link('admin.transaksi.create', $link('admin.orders.create')) }}">+ Pesanan baru</a>
+            <a class="btn sec" href="{{ $link('admin.pelanggan.create', $link('admin.customers.create')) }}">+ Pelanggan</a>
         </div>
     </section>
 
@@ -261,7 +269,11 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
         <div class="stat"><small>Pesanan hari ini</small><strong>{{ $ringkasan['pesanan_hari_ini'] }}</strong><span>Masuk sejak pagi</span></div>
         <div class="stat"><small>Pendapatan hari ini</small><strong>{{ $rp($ringkasan['pendapatan_hari_ini']) }}</strong><span>Pesanan terbayar</span></div>
         <div class="stat"><small>Sedang diproses</small><strong>{{ $ringkasan['diproses'] }}</strong><span>Dalam antrean cuci</span></div>
-        <div class="stat {{ $stokMenipis ? 'alert' : '' }}"><small>Stok menipis</small><strong>{{ $stokMenipis }}</strong><span>{{ $ringkasan['pelanggan_total'] }} pelanggan, {{ $ringkasan['pelanggan_baru'] }} baru</span></div>
+        @if(count($stok))
+            <div class="stat {{ $stokMenipis ? 'alert' : '' }}"><small>Stok menipis</small><strong>{{ $stokMenipis }}</strong><span>{{ $ringkasan['pelanggan_total'] }} pelanggan, {{ $ringkasan['pelanggan_baru'] }} baru</span></div>
+        @else
+            <div class="stat"><small>Siap diambil</small><strong>{{ $ringkasan['siap_diambil'] ?? 0 }}</strong><span>{{ $ringkasan['pelanggan_total'] }} pelanggan, {{ $ringkasan['pelanggan_baru'] }} baru</span></div>
+        @endif
     </section>
 
     <div class="row r1">
@@ -272,7 +284,17 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
                 @forelse($antrean as $o)
                     <div class="order">
                         <div class="oh">
-                            <div><b>{{ $o['kode'] }} · {{ $o['pelanggan'] }}</b><span>{{ $o['layanan'] }} · {{ rtrim(rtrim(number_format($o['berat'], 1, ',', '.'), '0'), ',') }} {{ str_contains($o['layanan'], 'Selimut') ? 'pcs' : 'kg' }}</span></div>
+                            <div>
+                                @if(Route::has('admin.transaksi.show'))
+                                    <a href="{{ route('admin.transaksi.show', $o['id']) }}"><b>{{ $o['kode'] }} · {{ $o['pelanggan'] }}</b></a>
+                                @else
+                                    <b>{{ $o['kode'] }} · {{ $o['pelanggan'] }}</b>
+                                @endif
+                                @if(($o['metode'] ?? null) === 'jemput')
+                                    <span class="tag" style="display:inline-block;margin-left:6px">Jemput</span>
+                                @endif
+                                <span>{{ $o['layanan'] }} · {{ rtrim(rtrim(number_format($o['berat'], 1, ',', '.'), '0'), ',') }} {{ $o['satuan'] ?? (str_contains($o['layanan'], 'Selimut') ? 'pcs' : 'kg') }}</span>
+                            </div>
                             <div class="eta"><b>{{ $rp($o['total']) }}</b><span>Selesai: {{ $o['estimasi'] }}</span></div>
                         </div>
                         <ol class="tracker">
@@ -283,16 +305,19 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
                         <div class="oa">
                             <span class="badge {{ $o['lunas'] ? 'b-green' : 'b-sun' }}">{{ $o['lunas'] ? 'Lunas' : 'Belum bayar' }}</span>
                             <div class="btns">
-                                @if(! $o['lunas'] && Route::has('admin.orders.pay'))
-                                    <form method="POST" action="{{ route('admin.orders.pay', $o['id']) }}">@csrf @method('PATCH')
-                                        <button class="btn sec sm" type="submit">Tandai lunas</button></form>
+                                @if(Route::has('admin.transaksi.show'))
+                                    <a class="btn sec sm" href="{{ route('admin.transaksi.show', $o['id']) }}">Detail</a>
                                 @endif
-                                @if($o['tahap'] < 5 && Route::has('admin.orders.advance'))
-                                    <form method="POST" action="{{ route('admin.orders.advance', $o['id']) }}">@csrf @method('PATCH')
-                                        <button class="btn pri sm" type="submit">Lanjut: {{ $steps[$o['tahap']] }}</button></form>
-                                @elseif($o['tahap'] >= 5 && Route::has('admin.orders.complete'))
-                                    <form method="POST" action="{{ route('admin.orders.complete', $o['id']) }}">@csrf @method('PATCH')
-                                        <button class="btn sun sm" type="submit">Serahkan ke pelanggan</button></form>
+                                @if(! empty($o['next_status']) && Route::has('admin.transaksi.status'))
+                                    @if($o['next_status'] === 'diambil' && ! $o['lunas'])
+                                        <span class="badge b-sun">Menunggu pembayaran pelanggan</span>
+                                    @else
+                                        <form method="POST" action="{{ route('admin.transaksi.status', $o['id']) }}">
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="status" value="{{ $o['next_status'] }}">
+                                            <button class="btn {{ $o['next_status'] === 'diambil' ? 'sun' : 'pri' }} sm" type="submit">{{ $o['next_label'] ?? ('Lanjut: ' . $o['next_status']) }}</button>
+                                        </form>
+                                    @endif
                                 @endif
                             </div>
                         </div>
@@ -304,14 +329,21 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
 
             {{-- PESANAN TERBARU --}}
             <section class="panel" id="pesanan">
-                <div class="ph"><h2>Pesanan terbaru</h2><a href="{{ $link('admin.orders.index') }}">Kelola semua</a></div>
+                <div class="ph"><h2>Pesanan terbaru</h2><a href="{{ $link('admin.transaksi.index', $link('admin.orders.index')) }}">Kelola semua</a></div>
                 <div class="tbl">
                     <table>
                         <thead><tr><th>Kode</th><th>Pelanggan</th><th>Layanan</th><th class="r">Total</th><th>Status</th><th>Bayar</th></tr></thead>
                         <tbody>
                         @forelse($pesananTerbaru as $h)
                             <tr>
-                                <td class="k">{{ $h['kode'] }}<span class="sub">{{ $h['tgl'] }}</span></td>
+                                <td class="k">
+                                    @if(isset($h['id']) && Route::has('admin.transaksi.show'))
+                                        <a href="{{ route('admin.transaksi.show', $h['id']) }}">{{ $h['kode'] }}</a>
+                                    @else
+                                        {{ $h['kode'] }}
+                                    @endif
+                                    <span class="sub">{{ $h['tgl'] }}</span>
+                                </td>
                                 <td>{{ $h['pelanggan'] }}</td>
                                 <td>{{ $h['layanan'] }}</td>
                                 <td class="r">{{ $rp($h['total']) }}</td>
@@ -328,7 +360,7 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
 
             {{-- LAYANAN --}}
             <section class="panel" id="layanan">
-                <div class="ph"><h2>Layanan &amp; harga</h2><a href="{{ $link('admin.services.index') }}">Kelola layanan</a></div>
+                <div class="ph"><h2>Layanan &amp; harga</h2><a href="{{ $link('admin.layanan.index', $link('admin.services.index')) }}">Kelola layanan</a></div>
                 @foreach($daftarLayanan as $s)
                     <div class="price {{ $s['aktif'] ? '' : 'off' }}">
                         <div><b>{{ $s['nama'] }}</b><span>{{ $s['aktif'] ? 'Aktif' : 'Nonaktif' }}</span></div>
@@ -369,18 +401,20 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
             {{-- STOK --}}
             <section class="panel" id="stok">
                 <div class="ph"><h2>Stok bahan</h2><a href="{{ $link('admin.inventory.index') }}">Kelola</a></div>
-                @foreach($stok as $s)
+                @forelse($stok as $s)
                     @php $low = $s['sisa'] < $s['min']; $pct = min(100, round($s['sisa'] / max(1, $s['min'] * 2) * 100)); @endphp
                     <div class="stk">
                         <div class="l">{{ $s['nama'] }}<span>{{ $s['sisa'] }} {{ $s['satuan'] }} @if($low) · menipis @endif</span></div>
                         <div class="bar"><i class="{{ $low ? 'low' : '' }}" style="width:{{ $pct }}%"></i></div>
                     </div>
-                @endforeach
+                @empty
+                    <div class="empty">Belum ada data stok bahan.</div>
+                @endforelse
             </section>
 
             {{-- PELANGGAN BARU --}}
             <section class="panel" id="pelanggan">
-                <div class="ph"><h2>Pelanggan baru</h2><a href="{{ $link('admin.customers.index') }}">Lihat semua</a></div>
+                <div class="ph"><h2>Pelanggan baru</h2><a href="{{ $link('admin.pelanggan.index', $link('admin.customers.index')) }}">Lihat semua</a></div>
                 @forelse($pelangganBaru as $c)
                     <div class="cust">
                         <div class="av">{{ strtoupper(mb_substr($c['nama'], 0, 1)) }}</div>
@@ -394,7 +428,9 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
             {{-- MENU --}}
             <section class="panel menu">
                 <div class="ph"><h2>Menu cepat</h2></div>
-                <a href="{{ $link('admin.reports.index') }}">Laporan keuangan</a>
+                <a href="{{ $link('admin.transaksi.index', $link('admin.reports.index')) }}">Kelola transaksi</a>
+                <a href="{{ $link('admin.layanan.index') }}">Kelola layanan</a>
+                <a href="{{ $link('admin.pelanggan.index') }}">Kelola pelanggan</a>
                 <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun &amp; kata sandi</a>
                 @if(Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>

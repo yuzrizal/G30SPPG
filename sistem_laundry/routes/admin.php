@@ -19,5 +19,4 @@ Route::middleware(['auth', AdminOnly::class])->prefix('admin')->name('admin.')->
     Route::resource('transaksi', TransaksiController::class)
         ->parameters(['transaksi' => 'transaksi']);
     Route::patch('transaksi/{transaksi}/status', [TransaksiController::class, 'status'])->name('transaksi.status');
-    Route::patch('transaksi/{transaksi}/bayar', [TransaksiController::class, 'bayar'])->name('transaksi.bayar');
 });

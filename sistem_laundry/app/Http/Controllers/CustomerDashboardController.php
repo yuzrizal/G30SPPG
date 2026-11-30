@@ -72,14 +72,22 @@ class CustomerDashboardController extends Controller
         };
 
         $label = ['diterima' => 'Diterima', 'dicuci' => 'Dicuci', 'selesai' => 'Siap diambil', 'diambil' => 'Selesai'];
-        $tahap = ['diterima' => 1, 'dicuci' => 2];
+        $tahap = ['diterima' => 1, 'dicuci' => 2, 'selesai' => 5];
 
-        $aktif   = $semua->whereIn('status', ['diterima', 'dicuci'])->sortBy('estimasi_selesai');
-        $siap    = $semua->where('status', 'selesai');
-        $diambil = $semua->where('status', 'diambil');
+        $aktif = $semua->filter(
+            fn ($t) => in_array($t->status, ['diterima', 'dicuci'], true)
+                || ($t->status === 'selesai' && is_null($t->dibayar_pada))
+        )->sortBy('estimasi_selesai');
 
-        $stempel = $diambil->count() % 10;
-        if ($diambil->count() > 0 && $stempel === 0) {
+        $siap       = $semua->where('status', 'selesai');
+        $siapUnpaid = $siap->filter(fn ($t) => is_null($t->dibayar_pada));
+        $riwayatSrc = $semua->filter(
+            fn ($t) => $t->status === 'diambil' || ($t->status === 'selesai' && ! is_null($t->dibayar_pada))
+        );
+
+        $selesaiCount = $riwayatSrc->count();
+        $stempel = $selesaiCount % 10;
+        if ($selesaiCount > 0 && $stempel === 0) {
             $stempel = 10;
         }
 
@@ -93,13 +101,19 @@ class CustomerDashboardController extends Controller
         return [
             'ringkasan' => [
                 'total_pesanan' => $semua->count(),
-                'diproses'      => $aktif->count(),
+                'diproses'      => $semua->whereIn('status', ['diterima', 'dicuci'])->count(),
                 'siap_diambil'  => $siap->count(),
                 'total_belanja' => (int) $semua->sum('total'),
             ],
-            'pesananAktif' => $aktif->map(fn ($t) => $bentuk($t) + ['tahap' => $tahap[$t->status]])->values()->all(),
-            'siapDiambil'  => $siap->map(fn ($t) => $bentuk($t))->values()->all(),
-            'riwayat'      => $semua->take(5)->map(fn ($t) => ['status' => $label[$t->status] ?? ucfirst($t->status)] + $bentuk($t))->values()->all(),
+            'pesananAktif' => $aktif->map(fn ($t) => $bentuk($t) + ['tahap' => $tahap[$t->status] ?? 1])->values()->all(),
+            'siapDiambil'  => $siapUnpaid->map(fn ($t) => $bentuk($t))->values()->all(),
+            'riwayat'      => $riwayatSrc->take(5)->map(function ($t) use ($bentuk, $label) {
+                $statusText = $t->status === 'selesai' && ! is_null($t->dibayar_pada)
+                    ? 'Lunas'
+                    : ($label[$t->status] ?? ucfirst($t->status));
+
+                return ['status' => $statusText] + $bentuk($t);
+            })->values()->all(),
             'loyalti'      => ['stempel' => $stempel, 'target' => 10],
             'jadwal'       => $jadwal,
         ];

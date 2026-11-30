@@ -115,7 +115,7 @@
         : ($promo ?? null);
 
     $steps = ['Diterima','Dicuci','Dikeringkan','Disetrika','Siap diambil'];
-    $badge = ['Diterima'=>'b-gray','Dicuci'=>'b-blue','Dikeringkan'=>'b-aqua','Disetrika'=>'b-violet','Siap diambil'=>'b-green','Selesai'=>'b-gray','Dibatalkan'=>'b-red'];
+    $badge = ['Diterima'=>'b-gray','Dicuci'=>'b-blue','Dikeringkan'=>'b-aqua','Disetrika'=>'b-violet','Siap diambil'=>'b-green','Lunas'=>'b-green','Selesai'=>'b-gray','Dibatalkan'=>'b-red'];
     $belumBayar = collect($siapDiambil)->where('lunas', false)->sum('total');
 
     $jam = (int) now()->format('H');
@@ -334,7 +334,10 @@ dd.none{color:#9db0bd;font-weight:400}
         <div class="notice n-warn" role="alert"><span aria-hidden="true">⚠️</span><div>Verifikasi email Anda terlebih dahulu untuk melihat data pelanggan.</div></div>
     @endunless
     @if($belumBayar > 0)
-        <div class="notice n-pay" role="alert"><span aria-hidden="true">💳</span><div>Ada cucian siap diambil dengan tagihan <b>{{ $rp($belumBayar) }}</b>. Bayar saat pengambilan di kasir.</div></div>
+        <div class="notice n-pay" role="alert" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
+            <div style="display:flex;gap:12px;align-items:flex-start"><span aria-hidden="true">💳</span><div>Ada cucian selesai dengan tagihan <b>{{ $rp($belumBayar) }}</b>. Silakan bayar untuk mencetak nota PDF.</div></div>
+            <a class="btn sun" style="padding:8px 16px;font-size:.85rem" href="#pesanan">Bayar sekarang</a>
+        </div>
     @endif
 
     {{-- STATS --}}
@@ -403,6 +406,15 @@ dd.none{color:#9db0bd;font-weight:400}
                                 <li class="{{ $i + 1 < $o['tahap'] ? 'done' : ($i + 1 == $o['tahap'] ? 'now' : '') }}">{{ $label }}</li>
                             @endforeach
                         </ol>
+                        @if(($o['tahap'] ?? 0) >= 5 && ! ($o['lunas'] ?? false) && isset($o['id']))
+                            <div style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+                                <span style="font-size:.85rem;color:var(--danger);font-weight:600">Cucian selesai — menunggu pembayaran Anda</span>
+                                <form method="POST" action="{{ route('customer.orders.bayar', $o['id']) }}" onsubmit="return confirm('Bayar pesanan {{ $o['kode'] }} sebesar {{ $rp($o['total']) }}?')">
+                                    @csrf @method('PATCH')
+                                    <button type="submit" class="btn sun" style="padding:8px 16px;font-size:.84rem">Bayar sekarang</button>
+                                </form>
+                            </div>
+                        @endif
                     </div>
                 @empty
                     <div class="empty">Belum ada cucian aktif. Setelah Anda memesan, tahapan cucian akan tampil di sini.</div>
@@ -414,7 +426,7 @@ dd.none{color:#9db0bd;font-weight:400}
                 <div class="ph"><h2>Riwayat pesanan</h2><a href="{{ route('customer.orders.index') }}">Lihat semua</a></div>
                 <div class="tbl">
                     <table>
-                        <thead><tr><th>Kode</th><th>Tanggal</th><th>Layanan</th><th class="r">Total</th><th>Status</th></tr></thead>
+                        <thead><tr><th>Kode</th><th>Tanggal</th><th>Layanan</th><th class="r">Total</th><th>Status</th><th class="r">Nota</th></tr></thead>
                         <tbody>
                         @forelse($riwayat as $h)
                             <tr>
@@ -429,9 +441,16 @@ dd.none{color:#9db0bd;font-weight:400}
                                 <td>{{ $h['layanan'] }}<span class="sub">{{ rtrim(rtrim(number_format($h['berat'], 1, ',', '.'), '0'), ',') }} {{ $h['satuan'] ?? (str_contains($h['layanan'], 'Selimut') ? 'pcs' : (str_contains($h['layanan'], 'Sepatu') ? 'pasang' : 'kg')) }}</span></td>
                                 <td class="r">{{ $rp($h['total']) }}</td>
                                 <td><span class="badge {{ $badge[$h['status']] ?? 'b-gray' }}">{{ $h['status'] }}</span></td>
+                                <td class="r">
+                                    @if(isset($h['id']) && ($h['lunas'] ?? false))
+                                        <a class="btn sec" style="padding:5px 12px;font-size:.78rem" href="{{ route('customer.orders.nota', $h['id']) }}">Cetak PDF</a>
+                                    @else
+                                        <span class="sub">-</span>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="sub">Belum ada riwayat pesanan.</td></tr>
+                            <tr><td colspan="6" class="sub">Belum ada riwayat pesanan selesai.</td></tr>
                         @endforelse
                         </tbody>
                     </table>
