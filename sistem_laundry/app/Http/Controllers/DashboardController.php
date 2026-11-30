@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+<<<<<<< HEAD
 use App\Models\Pelanggan;
 
 class DashboardController extends Controller
@@ -67,4 +68,11 @@ class DashboardController extends Controller
             'pelangganTerbaru'
         ));
     }
+=======
+use Illuminate\Http\Request;
+
+class DashboardController extends Controller
+{
+    //
+>>>>>>> f5b24b2927d02c83b1aee80615da01ec9d542f92
 }

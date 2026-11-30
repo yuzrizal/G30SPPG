@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 
 class PelangganController extends Controller
 {
+<<<<<<< HEAD
     private function rules(): array
     {
         return [
@@ -62,3 +63,61 @@ class PelangganController extends Controller
         return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil dihapus.');
     }
 }
+=======
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        //
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        //
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request)
+    {
+        //
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Pelanggan $pelanggan)
+    {
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Pelanggan $pelanggan)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Pelanggan $pelanggan)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Pelanggan $pelanggan)
+    {
+        //
+    }
+}
+>>>>>>> f5b24b2927d02c83b1aee80615da01ec9d542f92
