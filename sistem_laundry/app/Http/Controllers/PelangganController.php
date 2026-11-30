@@ -4,33 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Pelanggan;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PelangganController extends Controller
 {
-<<<<<<< HEAD
-    private function rules(): array
-    {
-        return [
-            'nama'   => 'required|string|max:100',
-            'no_hp'  => 'required|string|max:20',
-            'alamat' => 'nullable|string',
-        ];
-    }
-
-    private function messages(): array
-    {
-        return [
-            'nama.required'  => 'Nama pelanggan wajib diisi.',
-            'no_hp.required' => 'Nomor HP wajib diisi.',
-            'nama.max'       => 'Nama maksimal 100 karakter.',
-            'no_hp.max'      => 'Nomor HP maksimal 20 karakter.',
-        ];
-    }
-
     public function index()
     {
-        $pelanggans = Pelanggan::latest()->paginate(10);
-        return view('pelanggan.index', compact('pelanggans'));
+        $pelanggan = Pelanggan::latest()->paginate(10);
+
+        return view('pelanggan.index', compact('pelanggan'));
     }
 
     public function create()
@@ -40,9 +22,21 @@ class PelangganController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules(), $this->messages());
-        Pelanggan::create($data);
-        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil ditambahkan.');
+        $request->validate([
+            'nama' => 'required|string|max:100',
+            'telepon' => 'required|string|max:20|unique:pelanggan,telepon',
+            'alamat' => 'nullable|string|max:255',
+        ]);
+
+        Pelanggan::create($request->only([
+            'nama',
+            'telepon',
+            'alamat',
+        ]));
+
+        return redirect()
+            ->route('pelanggan.index')
+            ->with('success', 'Pelanggan berhasil ditambahkan.');
     }
 
     public function edit(Pelanggan $pelanggan)
@@ -52,72 +46,42 @@ class PelangganController extends Controller
 
     public function update(Request $request, Pelanggan $pelanggan)
     {
-        $data = $request->validate($this->rules(), $this->messages());
-        $pelanggan->update($data);
-        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil diubah.');
+        $request->validate([
+            'nama' => 'required|string|max:100',
+            'telepon' => [
+                'required',
+                'string',
+                'max:20',
+                Rule::unique('pelanggan', 'telepon')
+                    ->ignore($pelanggan->id),
+            ],
+            'alamat' => 'nullable|string|max:255',
+        ]);
+
+        $pelanggan->update($request->only([
+            'nama',
+            'telepon',
+            'alamat',
+        ]));
+
+        return redirect()
+            ->route('pelanggan.index')
+            ->with('success', 'Data pelanggan berhasil diperbarui.');
     }
 
     public function destroy(Pelanggan $pelanggan)
     {
+        if ($pelanggan->transaksi()->exists()) {
+            return back()->with(
+                'error',
+                'Pelanggan tidak dapat dihapus karena memiliki transaksi.'
+            );
+        }
+
         $pelanggan->delete();
-        return redirect()->route('pelanggan.index')->with('success', 'Pelanggan berhasil dihapus.');
+
+        return redirect()
+            ->route('pelanggan.index')
+            ->with('success', 'Pelanggan berhasil dihapus.');
     }
 }
-=======
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-        //
-    }
-
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
-    {
-        //
-    }
-
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
-    {
-        //
-    }
-
-    /**
-     * Display the specified resource.
-     */
-    public function show(Pelanggan $pelanggan)
-    {
-        //
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Pelanggan $pelanggan)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Pelanggan $pelanggan)
-    {
-        //
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Pelanggan $pelanggan)
-    {
-        //
-    }
-}
->>>>>>> f5b24b2927d02c83b1aee80615da01ec9d542f92

@@ -1,22 +1,36 @@
+
 <?php
-Route::redirect('/', '/customer/dashboard');
 
-use App\Http\Controllers\LaporanController;
-use App\Http\Controllers\CustomerDashboardController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\PelangganController;
+use App\Http\Controllers\PesananController;
 
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/customer/dashboard', [CustomerDashboardController::class, 'index'])
-        ->name('customer.dashboard');
+Route::get('/', function () {
+    return redirect()->route('pesanan.index');
 });
 
-Route::middleware('auth')->group(function () {
-    Route::get('/dashboard', fn () => redirect()->route('customer.dashboard'))->name('dashboard');
-    Route::get('/profile', [\App\Http\Controllers\ProfileController::class, 'edit'])->name('profile.edit');
-    Route::patch('/profile', [\App\Http\Controllers\ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [\App\Http\Controllers\ProfileController::class, 'destroy'])->name('profile.destroy');
-    Route::get('/laporan/transaksi', [LaporanController::class, 'transaksi'])->name('laporan.transaksi');
-});
+// CRUD Pelanggan
+Route::resource('pelanggan', PelangganController::class);
 
-require __DIR__.'/auth.php';
-require __DIR__.'/admin.php';
+// CRUD Pesanan
+Route::get('/pesanan', [PesananController::class, 'index'])
+    ->name('pesanan.index');
+
+Route::get('/pesanan/create', [PesananController::class, 'create'])
+    ->name('pesanan.create');
+
+Route::post('/pesanan', [PesananController::class, 'store'])
+    ->name('pesanan.store');
+
+Route::get('/pesanan/{pesanan}', [PesananController::class, 'show'])
+    ->name('pesanan.show');
+
+Route::patch('/pesanan/{pesanan}/status', [
+    PesananController::class,
+    'updateStatus'
+])->name('pesanan.status');
+
+Route::delete('/pesanan/{pesanan}', [
+    PesananController::class,
+    'destroy'
+])->name('pesanan.destroy');
