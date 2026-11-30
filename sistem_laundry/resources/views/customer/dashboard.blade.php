@@ -33,6 +33,71 @@
         ['kode'=>'LD-0194','tgl'=>'31 Okt 2026','layanan'=>'Cuci + Setrika','berat'=>6.5,'total'=>58500,'status'=>'Selesai'],
         ['kode'=>'LD-0180','tgl'=>'22 Okt 2026','layanan'=>'Sepatu','berat'=>1,'total'=>35000,'status'=>'Dibatalkan'],
     ];
+
+    /* ---------- Pilihan Layanan Bergambar (seperti gambar) ---------- */
+    $pilihanLayanan = $pilihanLayanan ?? [
+        [
+            'slug'      => 'baby-tools',
+            'nama'      => 'Baby Tools',
+            'harga'     => 35000,
+            'satuan'    => 'unit',
+            'durasi'    => '2 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Pembersihan stroller, car seat, dan perlengkapan bayi menggunakan cairan higienis ramah anak.',
+            'url'       => null,
+        ],
+        [
+            'slug'      => 'bag-spa',
+            'nama'      => 'Bag SPA',
+            'harga'     => 65000,
+            'satuan'    => 'pcs',
+            'durasi'    => '3-4 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Perawatan khusus tas kulit, suede, maupun kanvas: pembersihan noda, pelembap, dan menjaga bentuk tas.',
+            'url'       => null,
+        ],
+        [
+            'slug'      => 'bed-cover',
+            'nama'      => 'Bed Cover',
+            'harga'     => 45000,
+            'satuan'    => 'pcs',
+            'durasi'    => '3 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Cuci bersih menyeluruh, pengeringan higienis, dan pengemasan rapi bebas debu untuk kenyamanan tidur.',
+            'url'       => null,
+        ],
+        [
+            'slug'      => 'cuci-sepatu',
+            'nama'      => 'Cuci Sepatu',
+            'harga'     => 35000,
+            'satuan'    => 'pasang',
+            'durasi'    => '3 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Deep cleaning sneaker, kanvas, dan sepatu kasual mulai dari sol, upper, hingga tali sepatu.',
+            'url'       => null,
+        ],
+        [
+            'slug'      => 'kiloan-premium',
+            'nama'      => 'Kiloan Premium',
+            'harga'     => 9000,
+            'satuan'    => 'kg',
+            'durasi'    => '2 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Cuci, keringkan, setrika uap, dan lipat rapi per kilogram dengan detergen serta pewangi pilihan.',
+            'url'       => null,
+        ],
+        [
+            'slug'      => 'wet-clean',
+            'nama'      => 'Wet Clean',
+            'harga'     => 30000,
+            'satuan'    => 'pcs',
+            'durasi'    => '2 hari',
+            'gambar'    => 'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=800&q=80',
+            'deskripsi' => 'Pencucian lembut berbasis air dan formula khusus untuk busana berbahan sensitif seperti kemeja, blazer, dan gaun.',
+            'url'       => null,
+        ],
+    ];
+
     $daftarLayanan = $daftarLayanan ?? [
         ['nama'=>'Cuci Kering','harga'=>6000,'satuan'=>'kg','durasi'=>'2 hari'],
         ['nama'=>'Cuci + Setrika','harga'=>9000,'satuan'=>'kg','durasi'=>'2 hari'],
@@ -69,7 +134,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--deep:#0c3b5c;--ink:#14283a;--muted:#5d7488;--aqua:#27b5c9;--foam:#eaf7fa;--linen:#f4f8fa;--card:#fff;--line:#dbe8ee;--sun:#f5b83d;--ok:#1f9d6b;--danger:#d6453d}
+:root{--deep:#0c3b5c;--ink:#14283a;--muted:#5d7488;--aqua:#27b5c9;--foam:#eaf7fa;--linen:#f4f8fa;--card:#fff;--line:#dbe8ee;--sun:#f5b83d;--ok:#1f9d6b;--danger:#d6453d;--blue:#1877f2;--blue-h:#0f62d1}
 *{box-sizing:border-box;margin:0}
 body{font-family:'Figtree',system-ui,sans-serif;color:var(--ink);background:var(--linen);line-height:1.55}
 h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
@@ -129,6 +194,33 @@ a{color:inherit;text-decoration:none}
 .ph small{color:var(--muted)} .ph a{color:var(--aqua);font-weight:600;font-size:.9rem}
 .stack{display:grid;gap:20px;align-content:start}
 
+/* PILIH LAYANAN (GRID KARTU BERGAMBAR) */
+.svc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.svc-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.svc-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(12,59,92,.08);border-color:#b9d7e4}
+.svc-card.selected{border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,119,242,.16)}
+.svc-thumb{width:100%;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:var(--foam);margin-bottom:12px;position:relative}
+.svc-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.svc-title{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:1.05rem;color:var(--ink);margin-bottom:4px}
+.svc-meta{font-size:.82rem;color:var(--muted);margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+.svc-meta b{color:var(--deep)}
+.svc-btn{margin-top:auto;width:100%;padding:10px 14px;border-radius:8px;border:0;background:var(--blue);color:#fff;font:700 .78rem 'Figtree',sans-serif;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;text-align:center;display:block;transition:background .15s ease}
+.svc-btn:hover{background:var(--blue-h)}
+
+/* MODAL DETAIL LAYANAN */
+.modal-backdrop{position:fixed;inset:0;background:rgba(12,59,92,.5);display:none;align-items:center;justify-content:center;padding:18px;z-index:50}
+.modal-backdrop.open{display:flex}
+.modal-box{background:var(--card);border-radius:20px;max-width:460px;width:100%;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.25);border:1px solid var(--line)}
+.modal-img{width:100%;height:200px;object-fit:cover;display:block;background:var(--foam)}
+.modal-body{padding:20px 22px}
+.modal-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.modal-top h3{font-size:1.25rem;color:var(--deep)}
+.modal-close{background:var(--linen);border:1px solid var(--line);color:var(--ink);width:32px;height:32px;border-radius:50%;cursor:pointer;font-weight:700}
+.modal-desc{color:var(--muted);font-size:.92rem;margin:10px 0 14px}
+.modal-spec{background:var(--linen);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;font-size:.9rem;margin-bottom:16px}
+.modal-actions{display:flex;gap:10px}
+.modal-actions .btn{flex:1;text-align:center;border-radius:10px}
+
 /* PESANAN AKTIF */
 .order{border:1px solid var(--line);border-radius:18px;padding:16px 18px;background:var(--linen)}
 .order+.order{margin-top:12px}
@@ -185,10 +277,14 @@ dd.none{color:#9db0bd;font-weight:400}
 
 @media (max-width:900px){
  .hero{grid-template-columns:1fr;padding:28px 24px}.porthole{order:-1;width:130px;height:130px;border-width:8px;margin:0}
- .stats{grid-template-columns:1fr 1fr}.r1,.r2{grid-template-columns:1fr}.links{display:none}}
+ .stats{grid-template-columns:1fr 1fr}.r1,.r2{grid-template-columns:1fr}.links{display:none}
+ .svc-grid{grid-template-columns:repeat(2,1fr)}
+}
 @media (max-width:520px){
  .stats{grid-template-columns:1fr}.user span{display:none}.panel{padding:18px}
- .tracker li{font-size:.68rem}.oh .eta{text-align:left}}
+ .tracker li{font-size:.68rem}.oh .eta{text-align:left}
+ .svc-grid{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -199,7 +295,11 @@ dd.none{color:#9db0bd;font-weight:400}
         Laundry
     </a>
     <nav class="links" aria-label="Menu utama">
-        <a class="on" href="#">Dasbor</a><a href="#pesanan">Pesanan saya</a><a href="#harga">Layanan &amp; harga</a><a href="#riwayat">Riwayat</a>
+        <a class="on" href="#">Dasbor</a>
+        <a href="#pilih-layanan">Pilih layanan</a>
+        <a href="#pesanan">Pesanan saya</a>
+        <a href="#harga">Layanan & harga</a>
+        <a href="#riwayat">Riwayat</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -222,7 +322,7 @@ dd.none{color:#9db0bd;font-weight:400}
                 @endif
             </p>
             <div class="btns">
-                <a class="btn sun" href="#">Pesan jemput cucian</a>
+                <a class="btn sun" href="#pilih-layanan">Pesan jemput cucian</a>
                 <a class="btn ghost" href="#harga">Lihat harga</a>
             </div>
         </div>
@@ -246,6 +346,41 @@ dd.none{color:#9db0bd;font-weight:400}
 
     <div class="row r1">
         <div class="stack">
+            {{-- PILIH LAYANAN KAMI (SEPERTI GAMBAR) --}}
+            <section class="panel" id="pilih-layanan">
+                <div class="ph">
+                    <h2>Pilih layanan kami</h2>
+                    <small>Klik "Selengkapnya" untuk detail & pilih layanan</small>
+                </div>
+                <div class="svc-grid">
+                    @foreach($pilihanLayanan as $item)
+                        @php
+                            $targetUrl = $item['url']
+                                ?? (Route::has('customer.orders.create')
+                                    ? route('customer.orders.create', ['layanan' => $item['slug']])
+                                    : url('/customer/orders/create') . '?layanan=' . $item['slug']);
+                        @endphp
+                        <article class="svc-card" data-slug="{{ $item['slug'] }}">
+                            <div class="svc-thumb">
+                                <img src="{{ $item['gambar'] }}" alt="{{ $item['nama'] }}" loading="lazy">
+                            </div>
+                            <h3 class="svc-title">{{ $item['nama'] }}</h3>
+                            <div class="svc-meta">
+                                <span>{{ $item['durasi'] }}</span>
+                                <b>{{ $rp($item['harga']) }}/{{ $item['satuan'] }}</b>
+                            </div>
+                            <button
+                                type="button"
+                                class="svc-btn"
+                                onclick='bukaDetailLayanan(@json($item), @json($targetUrl), @json($rp($item["harga"]) . " / " . $item["satuan"]))'
+                            >
+                                Selengkapnya
+                            </button>
+                        </article>
+                    @endforeach
+                </div>
+            </section>
+
             {{-- PESANAN AKTIF --}}
             <section class="panel" id="pesanan">
                 <div class="ph"><h2>Cucian sedang berjalan</h2><small>{{ count($pesananAktif) }} pesanan</small></div>
@@ -291,7 +426,7 @@ dd.none{color:#9db0bd;font-weight:400}
 
             {{-- HARGA --}}
             <section class="panel" id="harga">
-                <div class="ph"><h2>Layanan &amp; harga</h2><small>Dihitung per satuan</small></div>
+                <div class="ph"><h2>Layanan & harga</h2><small>Dihitung per satuan</small></div>
                 @foreach($daftarLayanan as $s)
                     <div class="price">
                         <div><b>{{ $s['nama'] }}</b><span>Selesai ± {{ $s['durasi'] }}</span></div>
@@ -348,7 +483,7 @@ dd.none{color:#9db0bd;font-weight:400}
             {{-- MENU --}}
             <section class="panel menu">
                 <div class="ph"><h2>Menu cepat</h2></div>
-                <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun &amp; kata sandi</a>
+                <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun & kata sandi</a>
                 @if(Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>
                 @endif
@@ -356,6 +491,63 @@ dd.none{color:#9db0bd;font-weight:400}
         </div>
     </div>
 </main>
+
+{{-- MODAL DETAIL LAYANAN --}}
+<div class="modal-backdrop" id="modalLayanan" role="dialog" aria-modal="true" aria-labelledby="modalJudul" onclick="tutupBackdrop(event)">
+    <div class="modal-box">
+        <img id="modalGambar" src="" alt="" class="modal-img">
+        <div class="modal-body">
+            <div class="modal-top">
+                <h3 id="modalJudul">Layanan</h3>
+                <button type="button" class="modal-close" aria-label="Tutup" onclick="tutupModalLayanan()">✕</button>
+            </div>
+            <p id="modalDeskripsi" class="modal-desc"></p>
+            <div class="modal-spec">
+                <span>Estimasi: <strong id="modalDurasi">-</strong></span>
+                <span>Tarif: <strong id="modalHarga">-</strong></span>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn sec" onclick="tandaiLayananTerpilih()">Pilih di dasbor</button>
+                <a id="modalPesanLink" href="#" class="btn pri">Pesan layanan</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let layananAktifSlug = null;
+
+function bukaDetailLayanan(item, url, hargaFormatted) {
+    layananAktifSlug = item.slug;
+    document.getElementById('modalGambar').src = item.gambar;
+    document.getElementById('modalGambar').alt = item.nama;
+    document.getElementById('modalJudul').textContent = item.nama;
+    document.getElementById('modalDeskripsi').textContent = item.deskripsi || 'Layanan laundry profesional dengan penanganan sesuai jenis bahan.';
+    document.getElementById('modalDurasi').textContent = item.durasi || '-';
+    document.getElementById('modalHarga').textContent = hargaFormatted;
+    document.getElementById('modalPesanLink').href = url;
+    document.getElementById('modalLayanan').classList.add('open');
+}
+
+function tutupModalLayanan() {
+    document.getElementById('modalLayanan').classList.remove('open');
+}
+
+function tutupBackdrop(e) {
+    if (e.target.id === 'modalLayanan') tutupModalLayanan();
+}
+
+function tandaiLayananTerpilih() {
+    document.querySelectorAll('.svc-card').forEach(el => {
+        el.classList.toggle('selected', el.dataset.slug === layananAktifSlug);
+    });
+    tutupModalLayanan();
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') tutupModalLayanan();
+});
+</script>
 
 </body>
 </html>
