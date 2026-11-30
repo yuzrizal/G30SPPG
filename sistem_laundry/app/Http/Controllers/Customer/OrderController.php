@@ -37,6 +37,20 @@ class OrderController extends Controller
         return view('customer.orders.index', compact('orders'));
     }
 
+    public function riwayat()
+    {
+        $orders = Transaksi::with('detail.layanan')
+            ->whereHas('pelanggan', fn ($q) => $q->where('user_id', auth()->id()))
+            ->where(function ($q) {
+                $q->where('status', 'diambil')
+                    ->orWhere(fn ($w) => $w->where('status', 'selesai')->whereNotNull('dibayar_pada'));
+            })
+            ->latest('id')
+            ->paginate(10);
+
+        return view('customer.orders.riwayat', compact('orders'));
+    }
+
     public function create(Request $request)
     {
         return view('customer.orders.form', [

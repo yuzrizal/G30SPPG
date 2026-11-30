@@ -224,11 +224,12 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
     </a>
     <nav class="links" aria-label="Menu admin">
         <a class="on" href="{{ $link('admin.dashboard', url('/admin/dashboard')) }}">Dasbor</a>
-        <a href="#antrean">Antrean</a>
+        <a href="{{ $link('admin.antrean', '#antrean') }}">Antrean</a>
         <a href="{{ $link('admin.transaksi.index', '#pesanan') }}">Pesanan</a>
         <a href="{{ $link('admin.layanan.index', '#layanan') }}">Layanan</a>
         <a href="{{ $link('admin.pelanggan.index', '#pelanggan') }}">Pelanggan</a>
-        <a href="#stok">Stok</a>
+        <a href="{{ $link('admin.stok.index', '#stok') }}">Stok</a>
+        <a href="{{ $link('admin.laporan.index', '#laporan') }}">Laporan</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -280,7 +281,7 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
         <div class="stack">
             {{-- ANTREAN --}}
             <section class="panel" id="antrean">
-                <div class="ph"><h2>Antrean cucian</h2><small>{{ count($antrean) }} pesanan aktif</small></div>
+                <div class="ph"><h2>Antrean cucian</h2><a href="{{ $link('admin.antrean', '#antrean') }}">Buka antrean ({{ count($antrean) }})</a></div>
                 @forelse($antrean as $o)
                     <div class="order">
                         <div class="oh">
@@ -372,8 +373,8 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
 
         <div class="stack">
             {{-- PENDAPATAN 7 HARI --}}
-            <section class="panel">
-                <div class="ph"><h2>Pendapatan 7 hari</h2><small>{{ $rp($totalMinggu) }}</small></div>
+            <section class="panel" id="laporan">
+                <div class="ph"><h2>Pendapatan 7 hari</h2><a href="{{ $link('admin.laporan.index') }}">{{ $rp($totalMinggu) }} · Laporan</a></div>
                 <div class="chart" role="img" aria-label="Grafik pendapatan 7 hari terakhir">
                     @foreach($pendapatan7 as $i => $d)
                         <div class="col {{ $loop->last ? 'today' : '' }}">
@@ -400,7 +401,7 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
 
             {{-- STOK --}}
             <section class="panel" id="stok">
-                <div class="ph"><h2>Stok bahan</h2><a href="{{ $link('admin.inventory.index') }}">Kelola</a></div>
+                <div class="ph"><h2>Stok bahan</h2><a href="{{ $link('admin.stok.index', $link('admin.inventory.index')) }}">Kelola</a></div>
                 @forelse($stok as $s)
                     @php $low = $s['sisa'] < $s['min']; $pct = min(100, round($s['sisa'] / max(1, $s['min'] * 2) * 100)); @endphp
                     <div class="stk">
@@ -428,6 +429,9 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
             {{-- MENU --}}
             <section class="panel menu">
                 <div class="ph"><h2>Menu cepat</h2></div>
+                <a href="{{ $link('admin.antrean') }}">Kelola antrean</a>
+                <a href="{{ $link('admin.laporan.index') }}">Laporan keuangan (PDF / Excel)</a>
+                <a href="{{ $link('admin.stok.index') }}">Kelola stok bahan</a>
                 <a href="{{ $link('admin.transaksi.index', $link('admin.reports.index')) }}">Kelola transaksi</a>
                 <a href="{{ $link('admin.layanan.index') }}">Kelola layanan</a>
                 <a href="{{ $link('admin.pelanggan.index') }}">Kelola pelanggan</a>

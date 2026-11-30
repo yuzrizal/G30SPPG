@@ -123,6 +123,7 @@ class CustomerDashboardController extends Controller
     {
         return DB::table('layanan')->where('aktif', true)->orderBy('nama')->get()
             ->map(fn ($l) => [
+                'slug'   => $l->slug ?: \Illuminate\Support\Str::slug($l->nama),
                 'nama'   => $l->nama,
                 'harga'  => (int) $l->tarif,
                 'satuan' => $l->satuan,

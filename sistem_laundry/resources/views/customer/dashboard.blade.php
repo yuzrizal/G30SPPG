@@ -298,8 +298,8 @@ dd.none{color:#9db0bd;font-weight:400}
         <a class="on" href="{{ route('customer.dashboard') }}">Dasbor</a>
         <a href="{{ route('customer.orders.create') }}">Pilih layanan</a>
         <a href="{{ route('customer.orders.index') }}">Pesanan saya</a>
-        <a href="#harga">Layanan & harga</a>
-        <a href="#riwayat">Riwayat</a>
+        <a href="{{ route('customer.layanan') }}">Layanan & harga</a>
+        <a href="{{ route('customer.riwayat') }}">Riwayat</a>
     </nav>
     <div class="user"><span>{{ $user->name }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -423,7 +423,7 @@ dd.none{color:#9db0bd;font-weight:400}
 
             {{-- RIWAYAT --}}
             <section class="panel" id="riwayat">
-                <div class="ph"><h2>Riwayat pesanan</h2><a href="{{ route('customer.orders.index') }}">Lihat semua</a></div>
+                <div class="ph"><h2>Riwayat pesanan</h2><a href="{{ route('customer.riwayat') }}">Lihat semua</a></div>
                 <div class="tbl">
                     <table>
                         <thead><tr><th>Kode</th><th>Tanggal</th><th>Layanan</th><th class="r">Total</th><th>Status</th><th class="r">Nota</th></tr></thead>
@@ -459,11 +459,15 @@ dd.none{color:#9db0bd;font-weight:400}
 
             {{-- HARGA --}}
             <section class="panel" id="harga">
-                <div class="ph"><h2>Layanan & harga</h2><small>Dihitung per satuan</small></div>
+                <div class="ph"><h2>Layanan &amp; harga</h2><a href="{{ route('customer.layanan') }}">Lihat semua</a></div>
                 @foreach($daftarLayanan as $s)
-                    <div class="price">
+                    @php $slug = $s['slug'] ?? \Illuminate\Support\Str::slug($s['nama']); @endphp
+                    <div class="price" style="align-items:center">
                         <div><b>{{ $s['nama'] }}</b><span>Selesai ± {{ $s['durasi'] }}</span></div>
-                        <div class="amt">{{ $rp($s['harga']) }}<span style="display:block;font-weight:400">per {{ $s['satuan'] }}</span></div>
+                        <div style="display:flex;align-items:center;gap:12px">
+                            <div class="amt">{{ $rp($s['harga']) }}<span style="display:block;font-weight:400">per {{ $s['satuan'] }}</span></div>
+                            <a class="btn sec" style="padding:6px 14px;font-size:.82rem" href="{{ route('customer.orders.create', ['layanan' => $slug]) }}">Pesan</a>
+                        </div>
                     </div>
                 @endforeach
             </section>
@@ -501,7 +505,7 @@ dd.none{color:#9db0bd;font-weight:400}
             {{-- DATA DIRI --}}
             <section class="panel">
                 <div class="ph"><h2>Data diri</h2>
-                    <a href="{{ Route::has('customer.profile.edit') ? route('customer.profile.edit') : url('/profile') }}">Edit</a></div>
+                    <a href="{{ route('profile.edit') }}">Edit</a></div>
                 <dl class="rows">
                     @foreach($fields as $label => $val)
                         <div><dt>{{ $label }}</dt><dd class="{{ $val ? '' : 'none' }}">{{ $val ?: 'Belum diisi' }}</dd></div>
@@ -518,6 +522,7 @@ dd.none{color:#9db0bd;font-weight:400}
                 <div class="ph"><h2>Menu cepat</h2></div>
                 <a href="{{ route('customer.orders.create') }}">Pesan laundry baru</a>
                 <a href="{{ route('customer.orders.index') }}">Pesanan saya</a>
+                <a href="{{ route('customer.riwayat') }}">Riwayat pesanan</a>
                 <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun & kata sandi</a>
                 @if(Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>

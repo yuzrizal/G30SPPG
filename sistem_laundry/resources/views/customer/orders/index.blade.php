@@ -133,8 +133,8 @@ th.c,td.c{text-align:right}
         <a href="{{ route('customer.dashboard') }}">Dasbor</a>
         <a href="{{ route('customer.orders.create') }}">Pilih layanan</a>
         <a class="on" href="{{ route('customer.orders.index') }}">Pesanan saya</a>
-        <a href="{{ route('customer.dashboard') }}#harga">Layanan &amp; harga</a>
-        <a href="{{ route('customer.dashboard') }}#riwayat">Riwayat</a>
+        <a href="{{ route('customer.layanan') }}">Layanan &amp; harga</a>
+        <a href="{{ route('customer.riwayat') }}">Riwayat</a>
     </nav>
     <div class="user"><span>{{ $nama }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>

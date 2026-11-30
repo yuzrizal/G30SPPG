@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\Pelanggan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class ProfileController extends Controller
@@ -16,8 +18,14 @@ class ProfileController extends Controller
      */
     public function edit(Request $request): View
     {
+        $user = $request->user();
+        $pelanggan = Schema::hasTable('pelanggan')
+            ? Pelanggan::where('user_id', $user->id)->first()
+            : null;
+
         return view('profile.edit', [
-            'user' => $request->user(),
+            'user'      => $user,
+            'pelanggan' => $pelanggan,
         ]);
     }
 
@@ -26,13 +34,42 @@ class ProfileController extends Controller
      */
     public function update(ProfileUpdateRequest $request): RedirectResponse
     {
-        $request->user()->fill($request->validated());
+        $user = $request->user();
+        $validated = $request->validated();
 
-        if ($request->user()->isDirty('email')) {
-            $request->user()->email_verified_at = null;
+        $user->fill([
+            'name'  => $validated['name'],
+            'email' => $validated['email'],
+        ]);
+
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
         }
 
-        $request->user()->save();
+        $user->save();
+
+        if (Schema::hasTable('pelanggan') && $user->role !== 'admin') {
+            $pelanggan = Pelanggan::where('user_id', $user->id)->first();
+            $telepon = trim((string) ($validated['telepon'] ?? ''));
+
+            if ($pelanggan) {
+                $pelanggan->nama = $user->name;
+                if ($telepon !== '') {
+                    $pelanggan->telepon = $telepon;
+                }
+                if (array_key_exists('alamat', $validated)) {
+                    $pelanggan->alamat = $validated['alamat'];
+                }
+                $pelanggan->save();
+            } elseif ($telepon !== '') {
+                Pelanggan::create([
+                    'user_id' => $user->id,
+                    'nama'    => $user->name,
+                    'telepon' => $telepon,
+                    'alamat'  => $validated['alamat'] ?? null,
+                ]);
+            }
+        }
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }

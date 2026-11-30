@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Layanan;
 use App\Models\Pelanggan;
+use App\Models\StokBahan;
 use App\Models\Transaksi;
 use Illuminate\Support\Facades\Schema;
 
@@ -134,7 +135,18 @@ class DashboardController extends Controller
             ])
             ->all();
 
-        $stok = [];
+        $stok = Schema::hasTable('stok_bahan')
+            ? StokBahan::orderByRaw('CASE WHEN sisa < min THEN 0 ELSE 1 END')
+                ->orderBy('nama')
+                ->get()
+                ->map(fn (StokBahan $s) => [
+                    'nama'   => $s->nama,
+                    'sisa'   => $s->sisa,
+                    'min'    => $s->min,
+                    'satuan' => $s->satuan,
+                ])
+                ->all()
+            : [];
 
         $pelangganBaru = Pelanggan::with('user')
             ->latest('id')

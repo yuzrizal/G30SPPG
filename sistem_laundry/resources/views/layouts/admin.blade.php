@@ -120,10 +120,12 @@ dl.info dd{font-weight:600;font-size:.94rem}
     </a>
     <nav class="links" aria-label="Menu admin">
         <a class="{{ request()->routeIs('admin.dashboard') ? 'on' : '' }}" href="{{ route('admin.dashboard') }}">Dasbor</a>
-        <a href="{{ route('admin.dashboard') }}#antrean">Antrean</a>
+        <a class="{{ request()->routeIs('admin.antrean') ? 'on' : '' }}" href="{{ route('admin.antrean') }}">Antrean</a>
         <a class="{{ request()->routeIs('admin.transaksi.*') ? 'on' : '' }}" href="{{ route('admin.transaksi.index') }}">Pesanan</a>
         <a class="{{ request()->routeIs('admin.layanan.*') ? 'on' : '' }}" href="{{ route('admin.layanan.index') }}">Layanan</a>
         <a class="{{ request()->routeIs('admin.pelanggan.*') ? 'on' : '' }}" href="{{ route('admin.pelanggan.index') }}">Pelanggan</a>
+        <a class="{{ request()->routeIs('admin.stok.*') ? 'on' : '' }}" href="{{ route('admin.stok.index') }}">Stok</a>
+        <a class="{{ request()->routeIs('admin.laporan.*') ? 'on' : '' }}" href="{{ route('admin.laporan.index') }}">Laporan</a>
     </nav>
     <div class="user">
         <span>{{ $nama }}</span>

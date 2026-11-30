@@ -134,11 +134,31 @@ textarea{min-height:84px;resize:vertical}
 .field{margin-bottom:14px}
 
 /* ITEM CUCIAN */
-.item{border:1px solid var(--line);background:var(--linen);border-radius:18px;padding:16px;margin-bottom:12px;display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:12px}
+.item{border:1px solid var(--line);background:var(--linen);border-radius:18px;padding:16px;margin-bottom:12px;display:grid;grid-template-columns:1.6fr 1fr;gap:12px;transition:border-color .15s ease,box-shadow .15s ease}
+.item.targeting{border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,119,242,.15)}
+.item.err-item{border-color:var(--danger);box-shadow:0 0 0 3px rgba(214,69,61,.14)}
 .item .full{grid-column:1 / -1}
 .item .row-end{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .unit{color:var(--muted);font-weight:500}
 .sub-item{font-weight:700;color:var(--deep);font-size:.92rem}
+.svc-chosen{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:#fff;min-height:43px}
+.svc-chosen.empty{border-style:dashed;background:#fafdff}
+.svc-chosen-info{min-width:0}
+.svc-chosen-name{display:block;font-weight:700;font-size:.92rem;color:var(--deep);line-height:1.25}
+.svc-chosen.empty .svc-chosen-name{font-weight:500;color:var(--muted);font-size:.86rem}
+.svc-chosen-rate{display:block;font-size:.78rem;color:var(--muted)}
+.btn-pick{flex:none;background:var(--foam);color:var(--deep);border:1px solid var(--line);padding:5px 11px;border-radius:999px;font:700 .78rem 'Figtree',sans-serif;cursor:pointer;white-space:nowrap}
+.btn-pick:hover{background:#d9f0f5}
+.bahan-pills{display:flex;flex-wrap:wrap;gap:7px}
+.bahan-pill{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:600 .82rem 'Figtree',sans-serif;cursor:pointer;transition:background .14s ease,border-color .14s ease,color .14s ease}
+.bahan-pill:hover{background:var(--foam);border-color:#b9d7e4}
+.bahan-pill.on{background:var(--deep);border-color:var(--deep);color:#fff}
+.pick-banner{display:none;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:10px 14px;border-radius:12px;background:#eef6ff;border:1px solid #bfd9fb;color:var(--deep);font-size:.86rem}
+.pick-banner.show{display:flex}
+.btn-link{background:transparent;border:0;color:var(--blue);font:700 .82rem 'Figtree',sans-serif;cursor:pointer;padding:2px 6px}
+.btn-link:hover{text-decoration:underline}
+.inline-err{display:none;margin-bottom:12px;padding:10px 14px;border-radius:12px;background:#fde9e7;border:1px solid #f3c2be;color:#8f241d;font-size:.86rem;font-weight:600}
+.inline-err.show{display:block}
 
 /* METODE */
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
@@ -187,8 +207,8 @@ textarea{min-height:84px;resize:vertical}
         <a href="{{ $dashUrl }}">Dasbor</a>
         <a href="{{ route('customer.orders.create') }}" class="{{ $order ? '' : 'on' }}">Pilih layanan</a>
         <a href="{{ route('customer.orders.index') }}" class="{{ $order ? 'on' : '' }}">Pesanan saya</a>
-        <a href="{{ $dashUrl }}#harga">Layanan &amp; harga</a>
-        <a href="{{ $dashUrl }}#riwayat">Riwayat</a>
+        <a href="{{ route('customer.layanan') }}">Layanan &amp; harga</a>
+        <a href="{{ route('customer.riwayat') }}">Riwayat</a>
     </nav>
     <div class="user"><span>{{ $nama }}</span><div class="avatar">{{ $inisial }}</div></div>
 </div></header>
@@ -198,7 +218,7 @@ textarea{min-height:84px;resize:vertical}
         <div>
             <div class="date">{{ $hari }}</div>
             <h1>{{ $order ? 'Ubah pesanan '.$order->kode : 'Pilih layanan & pesan' }}</h1>
-            <p>{{ $order ? 'Pesanan masih bisa diubah selama statusnya "diterima".' : 'Klik layanan bergambar di bawah atau pilih lewat dropdown, lalu isi berat cucian.' }}</p>
+            <p>{{ $order ? 'Pesanan masih bisa diubah selama statusnya "diterima".' : 'Klik layanan pada menu di bawah untuk memilih, lalu isi berat dan bahan cucian.' }}</p>
         </div>
         <div class="porthole" aria-hidden="true"><div class="water"></div><div class="water b"></div><span class="bubble"></span><span class="bubble"></span><span class="bubble"></span></div>
     </section>
@@ -209,17 +229,21 @@ textarea{min-height:84px;resize:vertical}
         </div>
     @endif
 
-    <form method="POST" action="{{ $order ? route('customer.orders.update', $order) : route('customer.orders.store') }}">
+    <form id="order-form" method="POST" action="{{ $order ? route('customer.orders.update', $order) : route('customer.orders.store') }}">
         @csrf
         @if($order) @method('PUT') @endif
 
         <div class="row r1">
             <div class="stack">
-                {{-- PILIH LAYANAN KAMI (MENU BERGAMBAR SINKRON DENGAN DROPDOWN) --}}
+                {{-- PILIH LAYANAN KAMI (PILIHAN MELALUI MENU, TANPA DROPDOWN) --}}
                 <section class="panel" id="menu-layanan">
                     <div class="ph">
                         <h2>Pilih layanan kami</h2>
-                        <small>Klik kartu untuk memilih ke form cucian</small>
+                        <small>Klik kartu untuk menambahkan atau memilih layanan</small>
+                    </div>
+                    <div id="mode-ganti" class="pick-banner" role="status">
+                        <span>Sedang memilih layanan untuk <b id="mode-ganti-label">Item #1</b> — klik salah satu kartu di bawah.</span>
+                        <button type="button" class="btn-link" onclick="batalGanti()">Batal</button>
                     </div>
                     <div class="svc-grid">
                         @foreach($layananCards as $card)
@@ -250,10 +274,11 @@ textarea{min-height:84px;resize:vertical}
                 @endunless
 
                 <section class="panel" id="cucian-form">
-                    <div class="ph"><h2>Cucian</h2><small>Sesuai menu layanan</small></div>
-                    <p class="sub-desc">Tambahkan satu atau beberapa item cucian.</p>
+                    <div class="ph"><h2>Cucian</h2><small>Dipilih melalui menu layanan</small></div>
+                    <p class="sub-desc">Pilih layanan melalui menu di atas, lalu lengkapi berat, bahan, dan keterangan cucian.</p>
+                    <div id="items-err" class="inline-err" role="alert"></div>
                     <div id="items"></div>
-                    <button type="button" class="btn sec sm" onclick="tambah()">+ Tambah item</button>
+                    <button type="button" class="btn sec sm" onclick="tambah({}, true)">+ Tambah item</button>
                 </section>
 
                 <section class="panel">
@@ -308,35 +333,109 @@ textarea{min-height:84px;resize:vertical}
 const layanan = @json($layananJs);
 const bahan   = @json($bahan);
 let i = 0;
-let barisAktif = null;
+let barisGanti = null;
 
-const rp = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const rp  = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-function tambah(d = {}) {
-    const opsiL = ['<option value="">- pilih layanan -</option>'].concat(
-        layanan.map(l => `<option value="${l.id}" ${l.id == d.layanan_id ? 'selected' : ''}>${l.nama} (${rp(l.tarif)}/${l.satuan})</option>`)
-    ).join('');
-    const opsiB = ['<option value="">- bahan -</option>'].concat(
-        bahan.map(b => `<option ${b == d.bahan ? 'selected' : ''}>${b}</option>`)
-    ).join('');
+function renderLayananRow(row) {
+    const val = row.querySelector('.layanan-val').value;
+    const l = layanan.find(x => String(x.id) === String(val));
+    const box = row.querySelector('.svc-chosen');
+    const nameEl = row.querySelector('.svc-chosen-name');
+    const rateEl = row.querySelector('.svc-chosen-rate');
+    const pickBtn = row.querySelector('.btn-pick');
+
+    if (l) {
+        box.classList.remove('empty');
+        row.classList.remove('err-item');
+        nameEl.textContent = l.nama;
+        rateEl.textContent = `${rp(l.tarif)}/${l.satuan}`;
+        pickBtn.textContent = 'Ganti';
+    } else {
+        box.classList.add('empty');
+        nameEl.textContent = 'Belum dipilih';
+        rateEl.textContent = 'Klik layanan di menu atas';
+        pickBtn.textContent = 'Pilih di menu';
+    }
+}
+
+function setBannerGanti(row) {
+    document.querySelectorAll('#items .item').forEach(r => r.classList.remove('targeting'));
+    const banner = document.getElementById('mode-ganti');
+    if (row && document.body.contains(row)) {
+        barisGanti = row;
+        const rows = Array.from(document.querySelectorAll('#items .item'));
+        const idx = rows.indexOf(row) + 1;
+        row.classList.add('targeting');
+        document.getElementById('mode-ganti-label').textContent = 'Item #' + idx;
+        banner.classList.add('show');
+    } else {
+        barisGanti = null;
+        banner.classList.remove('show');
+    }
+}
+
+function mulaiGanti(btn) {
+    const row = btn.closest('.item');
+    setBannerGanti(row);
+    document.getElementById('menu-layanan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function batalGanti() {
+    setBannerGanti(null);
+}
+
+function sembunyiErr() {
+    const err = document.getElementById('items-err');
+    err.textContent = '';
+    err.classList.remove('show');
+    document.querySelectorAll('#items .item').forEach(r => r.classList.remove('err-item'));
+}
+
+function pilihBahan(btn) {
+    const row = btn.closest('.item');
+    const input = row.querySelector('.bahan-val');
+    const nilai = btn.dataset.bahan;
+    const sudahAktif = input.value === nilai;
+
+    input.value = sudahAktif ? '' : nilai;
+    row.querySelectorAll('.bahan-pill').forEach(p => {
+        p.classList.toggle('on', p.dataset.bahan === input.value);
+    });
+}
+
+function tambah(d = {}, dariTombol = false) {
+    const pillsB = bahan.map(b => {
+        const on = b === d.bahan ? 'on' : '';
+        return `<button type="button" class="bahan-pill ${on}" data-bahan="${esc(b)}" onclick="pilihBahan(this)">${esc(b)}</button>`;
+    }).join('');
 
     document.getElementById('items').insertAdjacentHTML('beforeend', `
         <div class="item">
             <div>
                 <label class="f">Layanan</label>
-                <select name="items[${i}][layanan_id]" required>${opsiL}</select>
+                <input type="hidden" class="layanan-val" name="items[${i}][layanan_id]" value="${esc(d.layanan_id ?? '')}">
+                <div class="svc-chosen empty">
+                    <div class="svc-chosen-info">
+                        <span class="svc-chosen-name">Belum dipilih</span>
+                        <span class="svc-chosen-rate">Klik layanan di menu atas</span>
+                    </div>
+                    <button type="button" class="btn-pick" onclick="mulaiGanti(this)">Pilih di menu</button>
+                </div>
             </div>
             <div>
                 <label class="f">Berat / jumlah <span class="unit"></span></label>
-                <input name="items[${i}][jumlah]" type="number" step="0.1" min="0.1" placeholder="0" value="${d.jumlah ?? ''}" required>
+                <input name="items[${i}][jumlah]" type="number" step="0.1" min="0.1" placeholder="0" value="${esc(d.jumlah ?? '')}" required>
             </div>
-            <div>
-                <label class="f">Bahan</label>
-                <select name="items[${i}][bahan]">${opsiB}</select>
+            <div class="full">
+                <label class="f">Bahan <span class="unit">(opsional)</span></label>
+                <input type="hidden" class="bahan-val" name="items[${i}][bahan]" value="${esc(d.bahan ?? '')}">
+                <div class="bahan-pills">${pillsB}</div>
             </div>
             <div class="full">
                 <label class="f">Keterangan</label>
-                <input type="text" name="items[${i}][keterangan]" placeholder="mis. ada noda, pisahkan yang putih" value="${d.keterangan ?? ''}">
+                <input type="text" name="items[${i}][keterangan]" placeholder="mis. ada noda, pisahkan yang putih" value="${esc(d.keterangan ?? '')}">
             </div>
             <div class="full row-end">
                 <span class="sub-item">Subtotal: <span class="subtotal">Rp 0</span></span>
@@ -344,46 +443,86 @@ function tambah(d = {}) {
             </div>
         </div>`);
     i++;
+
+    const rows = document.querySelectorAll('#items .item');
+    const newRow = rows[rows.length - 1];
+    renderLayananRow(newRow);
     hitung();
+
+    if (dariTombol) {
+        setBannerGanti(newRow);
+        document.getElementById('menu-layanan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    return newRow;
+}
+
+function resetRow(row) {
+    row.querySelector('.layanan-val').value = '';
+    row.querySelector('input[type=number]').value = '';
+    row.querySelector('.bahan-val').value = '';
+    row.querySelectorAll('.bahan-pill').forEach(p => p.classList.remove('on'));
+    row.querySelector('input[name*="[keterangan]"]').value = '';
+    renderLayananRow(row);
 }
 
 function pilihDariKartu(layananId) {
+    sembunyiErr();
+    const idStr = String(layananId);
     const rows = Array.from(document.querySelectorAll('#items .item'));
-    let target = rows.find(r => !r.querySelector('select').value);
+    let target = null;
 
-    if (!target) {
-        if (rows.length === 1) {
-            target = rows[0];
-        } else if (barisAktif && document.body.contains(barisAktif)) {
-            target = barisAktif;
+    if (barisGanti && document.body.contains(barisGanti)) {
+        target = barisGanti;
+        target.querySelector('.layanan-val').value = idStr;
+        renderLayananRow(target);
+        setBannerGanti(null);
+    } else {
+        const emptyRow = rows.find(r => !r.querySelector('.layanan-val').value);
+        if (emptyRow) {
+            target = emptyRow;
+            target.querySelector('.layanan-val').value = idStr;
+            renderLayananRow(target);
         } else {
-            tambah({ layanan_id: layananId });
-            const allRows = document.querySelectorAll('#items .item');
-            target = allRows[allRows.length - 1];
+            const existing = rows.filter(r => r.querySelector('.layanan-val').value === idStr);
+            if (existing.length === 1) {
+                const row = existing[0];
+                const kosong = !row.querySelector('input[type=number]').value
+                    && !row.querySelector('.bahan-val').value
+                    && !row.querySelector('input[name*="[keterangan]"]').value;
+                if (kosong) {
+                    if (rows.length > 1) {
+                        row.remove();
+                    } else {
+                        resetRow(row);
+                    }
+                    hitung();
+                    return;
+                }
+                target = row;
+            } else if (existing.length > 1) {
+                target = existing[0];
+            } else {
+                target = tambah({ layanan_id: idStr });
+            }
         }
     }
 
-    const select = target.querySelector('select');
-    select.value = String(layananId);
-    barisAktif = target;
     hitung();
-
-    const jumlahInput = target.querySelector('input[type=number]');
-    document.getElementById('cucian-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-    setTimeout(() => jumlahInput.focus(), 180);
+    if (target) {
+        const jumlahInput = target.querySelector('input[type=number]');
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        setTimeout(() => jumlahInput.focus(), 180);
+    }
 }
 
 function hapus(btn) {
     const rows = document.querySelectorAll('#items .item');
+    const removed = btn.closest('.item');
+    if (barisGanti === removed) setBannerGanti(null);
+
     if (rows.length <= 1) {
-        const row = rows[0];
-        row.querySelector('select').value = '';
-        row.querySelector('input[type=number]').value = '';
-        row.querySelector('select[name*="[bahan]"]').value = '';
-        row.querySelector('input[name*="[keterangan]"]').value = '';
+        resetRow(rows[0]);
     } else {
-        const removed = btn.closest('.item');
-        if (barisAktif === removed) barisAktif = null;
         removed.remove();
     }
     hitung();
@@ -402,9 +541,9 @@ function hitung() {
     const terpilih = new Set();
 
     document.querySelectorAll('#items .item').forEach(el => {
-        const val = el.querySelector('select').value;
+        const val = el.querySelector('.layanan-val').value;
         if (val) terpilih.add(String(val));
-        const l = layanan.find(x => x.id == val);
+        const l = layanan.find(x => String(x.id) === String(val));
         const jml = parseFloat(el.querySelector('input[type=number]').value) || 0;
         const sub = l ? l.tarif * jml : 0;
         el.querySelector('.unit').textContent = l ? '(' + l.satuan + ')' : '';
@@ -424,12 +563,22 @@ function toggle() {
 const itemsBox = document.getElementById('items');
 itemsBox.addEventListener('input', hitung);
 itemsBox.addEventListener('change', hitung);
-itemsBox.addEventListener('focusin', e => {
-    const row = e.target.closest('.item');
-    if (row) barisAktif = row;
+
+document.getElementById('order-form').addEventListener('submit', e => {
+    const rows = Array.from(document.querySelectorAll('#items .item'));
+    const kosong = rows.find(r => !r.querySelector('.layanan-val').value);
+    if (kosong) {
+        e.preventDefault();
+        const err = document.getElementById('items-err');
+        err.textContent = 'Pilih layanan melalui menu layanan di atas terlebih dahulu.';
+        err.classList.add('show');
+        kosong.classList.add('err-item');
+        setBannerGanti(kosong);
+        document.getElementById('menu-layanan').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 });
 
-@json($rows).forEach(tambah);
+@json($rows).forEach(r => tambah(r, false));
 toggle();
 hitung();
 </script>
