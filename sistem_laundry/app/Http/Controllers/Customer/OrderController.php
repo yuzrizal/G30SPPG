@@ -52,10 +52,10 @@ class OrderController extends Controller
     {
         $data = $this->validasi($request);
 
-        DB::transaction(function () use ($data, $request) {
+        DB::transaction(function () use ($data) {
             $pelanggan = Pelanggan::firstOrCreate(
                 ['user_id' => auth()->id()],
-                ['nama' => auth()->user()->name, 'telepon' => $data['telepon']]
+                ['nama' => auth()->user()->name, 'telepon' => $data['telepon'] ?? '']
             );
 
             $trx = Transaksi::create([

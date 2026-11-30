@@ -290,14 +290,14 @@ dd.none{color:#9db0bd;font-weight:400}
 <body>
 
 <header class="nav"><div class="nav-in">
-    <a href="{{ url('/customer/dashboard') }}" class="brand">
+    <a href="{{ route('customer.dashboard') }}" class="brand">
         <svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="5" y="3" width="30" height="34" rx="7" fill="#0c3b5c"/><circle cx="20" cy="22" r="9.5" fill="#27b5c9" stroke="#eaf7fa" stroke-width="2.5"/><path d="M11 22c3-2.5 6 2.5 9 0s6 2.5 9 0v7a9.5 9.5 0 0 1-18 0z" fill="#eaf7fa" opacity=".55"/><circle cx="11" cy="9" r="1.7" fill="#f5b83d"/><circle cx="16" cy="9" r="1.7" fill="#eaf7fa"/></svg>
         Laundry
     </a>
     <nav class="links" aria-label="Menu utama">
-        <a class="on" href="#">Dasbor</a>
-        <a href="#pilih-layanan">Pilih layanan</a>
-        <a href="#pesanan">Pesanan saya</a>
+        <a class="on" href="{{ route('customer.dashboard') }}">Dasbor</a>
+        <a href="{{ route('customer.orders.create') }}">Pilih layanan</a>
+        <a href="{{ route('customer.orders.index') }}">Pesanan saya</a>
         <a href="#harga">Layanan & harga</a>
         <a href="#riwayat">Riwayat</a>
     </nav>
@@ -322,7 +322,8 @@ dd.none{color:#9db0bd;font-weight:400}
                 @endif
             </p>
             <div class="btns">
-                <a class="btn sun" href="#pilih-layanan">Pesan jemput cucian</a>
+                <a class="btn sun" href="{{ route('customer.orders.create') }}">Pesan jemput cucian</a>
+                <a class="btn ghost" href="{{ route('customer.orders.index') }}">Pesanan saya</a>
                 <a class="btn ghost" href="#harga">Lihat harga</a>
             </div>
         </div>
@@ -341,7 +342,7 @@ dd.none{color:#9db0bd;font-weight:400}
         <div class="stat"><small>Total pesanan</small><strong>{{ $ringkasan['total_pesanan'] }}</strong><span>Sejak {{ $tglDaftar ?? 'bergabung' }}</span></div>
         <div class="stat"><small>Sedang diproses</small><strong>{{ $ringkasan['diproses'] }}</strong><span>Cucian aktif</span></div>
         <div class="stat"><small>Siap diambil</small><strong>{{ $ringkasan['siap_diambil'] }}</strong><span>Menunggu Anda</span></div>
-        <div class="stat"><small>Total belanja</small><strong>{{ $rp($ringkasan['total_belanja']) }}</strong><span>Seluruh pesanan selesai</span></div>
+        <div class="stat"><small>Total belanja</small><strong>{{ $rp($ringkasan['total_belanja']) }}</strong><span>Seluruh pesanan Anda</span></div>
     </section>
 
     <div class="row r1">
@@ -387,7 +388,14 @@ dd.none{color:#9db0bd;font-weight:400}
                 @forelse($pesananAktif as $o)
                     <div class="order">
                         <div class="oh">
-                            <div><b>{{ $o['kode'] }}</b><span>{{ $o['layanan'] }} · {{ rtrim(rtrim(number_format($o['berat'], 1, ',', '.'), '0'), ',') }} {{ str_contains($o['layanan'], 'Selimut') ? 'pcs' : 'kg' }}</span></div>
+                            <div>
+                                @if(isset($o['id']))
+                                    <a href="{{ route('customer.orders.show', $o['id']) }}"><b>{{ $o['kode'] }}</b></a>
+                                @else
+                                    <b>{{ $o['kode'] }}</b>
+                                @endif
+                                <span>{{ $o['layanan'] }} · {{ rtrim(rtrim(number_format($o['berat'], 1, ',', '.'), '0'), ',') }} {{ $o['satuan'] ?? (str_contains($o['layanan'], 'Selimut') ? 'pcs' : 'kg') }}</span>
+                            </div>
                             <div class="eta"><b>{{ $rp($o['total']) }}</b><span>Selesai: {{ $o['estimasi'] }}</span></div>
                         </div>
                         <ol class="tracker">
@@ -403,16 +411,22 @@ dd.none{color:#9db0bd;font-weight:400}
 
             {{-- RIWAYAT --}}
             <section class="panel" id="riwayat">
-                <div class="ph"><h2>Riwayat pesanan</h2><a href="#">Lihat semua</a></div>
+                <div class="ph"><h2>Riwayat pesanan</h2><a href="{{ route('customer.orders.index') }}">Lihat semua</a></div>
                 <div class="tbl">
                     <table>
                         <thead><tr><th>Kode</th><th>Tanggal</th><th>Layanan</th><th class="r">Total</th><th>Status</th></tr></thead>
                         <tbody>
                         @forelse($riwayat as $h)
                             <tr>
-                                <td class="k">{{ $h['kode'] }}</td>
+                                <td class="k">
+                                    @if(isset($h['id']))
+                                        <a href="{{ route('customer.orders.show', $h['id']) }}">{{ $h['kode'] }}</a>
+                                    @else
+                                        {{ $h['kode'] }}
+                                    @endif
+                                </td>
                                 <td>{{ $h['tgl'] }}</td>
-                                <td>{{ $h['layanan'] }}<span class="sub">{{ rtrim(rtrim(number_format($h['berat'], 1, ',', '.'), '0'), ',') }} {{ str_contains($h['layanan'], 'Selimut') ? 'pcs' : (str_contains($h['layanan'], 'Sepatu') ? 'pasang' : 'kg') }}</span></td>
+                                <td>{{ $h['layanan'] }}<span class="sub">{{ rtrim(rtrim(number_format($h['berat'], 1, ',', '.'), '0'), ',') }} {{ $h['satuan'] ?? (str_contains($h['layanan'], 'Selimut') ? 'pcs' : (str_contains($h['layanan'], 'Sepatu') ? 'pasang' : 'kg')) }}</span></td>
                                 <td class="r">{{ $rp($h['total']) }}</td>
                                 <td><span class="badge {{ $badge[$h['status']] ?? 'b-gray' }}">{{ $h['status'] }}</span></td>
                             </tr>
@@ -483,6 +497,8 @@ dd.none{color:#9db0bd;font-weight:400}
             {{-- MENU --}}
             <section class="panel menu">
                 <div class="ph"><h2>Menu cepat</h2></div>
+                <a href="{{ route('customer.orders.create') }}">Pesan laundry baru</a>
+                <a href="{{ route('customer.orders.index') }}">Pesanan saya</a>
                 <a href="{{ Route::has('profile.edit') ? route('profile.edit') : url('/profile') }}">Kelola akun & kata sandi</a>
                 @if(Route::has('logout'))
                     <form method="POST" action="{{ route('logout') }}">@csrf<button type="submit">Keluar</button></form>

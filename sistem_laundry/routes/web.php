@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\CustomerDashboardController;
 use App\Http\Controllers\PelangganController;
 use App\Http\Controllers\PesananController;
 use App\Http\Controllers\Customer\OrderController;
@@ -20,9 +21,8 @@ Route::get('/', function () {
 Route::middleware('auth')->group(function () {
 
     // Dashboard pelanggan
-    Route::get('/dashboard', function () {
-        return view('customer.dashboard');
-    })->name('customer.dashboard');
+    Route::get('/dashboard', [CustomerDashboardController::class, 'index'])
+        ->name('customer.dashboard');
 
     // Pesanan pelanggan (CRUD): customer.orders.*
     Route::prefix('customer')->name('customer.')->group(function () {

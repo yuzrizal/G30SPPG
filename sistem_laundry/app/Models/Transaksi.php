@@ -14,6 +14,9 @@ class Transaksi extends Model
         'kode',
         'pelanggan_id',
         'status',
+        'metode',
+        'alamat_jemput',
+        'jadwal_jemput',
         'total',
         'estimasi_selesai',
         'dibayar_pada',
@@ -22,9 +25,10 @@ class Transaksi extends Model
     ];
 
     protected $casts = [
+        'jadwal_jemput'    => 'datetime',
         'estimasi_selesai' => 'datetime',
-        'dibayar_pada' => 'datetime',
-        'diambil_pada' => 'datetime',
+        'dibayar_pada'     => 'datetime',
+        'diambil_pada'     => 'datetime',
     ];
 
     public function pelanggan(): BelongsTo

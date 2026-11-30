@@ -154,8 +154,8 @@
       <a href="{{ $link('customer.dashboard') }}">Dasbor</a>
       <a href="{{ route('customer.orders.create') }}" class="{{ $order ? '' : 'on' }}">Pilih layanan</a>
       <a href="{{ route('customer.orders.index') }}" class="{{ $order ? 'on' : '' }}">Pesanan saya</a>
-      <a href="{{ $link('customer.layanan') }}">Layanan &amp; harga</a>
-      <a href="{{ $link('customer.riwayat') }}">Riwayat</a>
+      <a href="{{ $link('customer.dashboard') }}#harga">Layanan &amp; harga</a>
+      <a href="{{ $link('customer.dashboard') }}#riwayat">Riwayat</a>
     </nav>
     <div class="user">{{ $namaUser }} <span class="avatar">{{ strtoupper(mb_substr($namaUser, 0, 1)) }}</span></div>
   </div>

@@ -15,6 +15,8 @@ class DetailTransaksi extends Model
         'jumlah',
         'tarif',
         'subtotal',
+        'bahan',
+        'keterangan',
     ];
 
     public function transaksi(): BelongsTo
