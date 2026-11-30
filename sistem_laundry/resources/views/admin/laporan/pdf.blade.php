@@ -18,7 +18,6 @@ body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(
 .btn{padding:9px 16px;border-radius:999px;font:700 .88rem inherit;border:0;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.pri{background:var(--deep);color:#fff}
 .btn.sec{background:#fff;color:var(--deep);border:1px solid var(--line)}
-.btn.ok{background:var(--ok);color:#fff}
 .sheet{background:#fff;border:1px solid var(--line);border-radius:20px;padding:30px 34px}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:18px;border-bottom:2px solid var(--deep);margin-bottom:20px}
 .head h1{font-size:1.45rem;color:var(--deep)}
@@ -51,7 +50,6 @@ tfoot td{font-weight:800;color:var(--deep);border-top:2px solid var(--deep);bord
     <div class="toolbar no-print">
         <a class="btn sec" href="{{ route('admin.laporan.index', $exportQuery) }}">&larr; Kembali ke Laporan</a>
         <div class="btns">
-            <a class="btn ok" href="{{ route('admin.laporan.excel', $exportQuery) }}">Export Excel (.xlsx)</a>
             <button type="button" class="btn pri" onclick="window.print()">Print / Simpan PDF</button>
         </div>
     </div>

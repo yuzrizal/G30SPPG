@@ -11,7 +11,6 @@
 .stat.ok strong{color:var(--ok)}
 .stat.warn strong{color:var(--danger)}
 .btn.sun{background:var(--sun);color:#3a2a00}.btn.sun:hover{background:#ffc85a}
-.btn.ok{background:var(--ok);color:#fff}.btn.ok:hover{background:#188158}
 .b-sun{background:#fff0c7;color:#8a5d00}
 .grid-2{display:grid;grid-template-columns:1fr;gap:20px}
 .filter-lbl{display:flex;flex-direction:column;gap:4px;font-size:.78rem;font-weight:700;color:var(--deep)}
@@ -35,7 +34,6 @@ tfoot td{font-weight:800;color:var(--deep);background:var(--foam);border-top:2px
     </div>
     <div class="actions">
         <a class="btn pri" target="_blank" rel="noopener" href="{{ route('admin.laporan.pdf', $exportQuery + ['print' => 1]) }}">Cetak / PDF</a>
-        <a class="btn ok" href="{{ route('admin.laporan.excel', $exportQuery) }}">Export Excel (.xlsx)</a>
     </div>
 </div>
 

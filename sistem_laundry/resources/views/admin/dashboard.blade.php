@@ -430,7 +430,7 @@ td.k{font-weight:700;color:var(--deep)} td.r,th.r{text-align:right}
             <section class="panel menu">
                 <div class="ph"><h2>Menu cepat</h2></div>
                 <a href="{{ $link('admin.antrean') }}">Kelola antrean</a>
-                <a href="{{ $link('admin.laporan.index') }}">Laporan keuangan (PDF / Excel)</a>
+                <a href="{{ $link('admin.laporan.index') }}">Laporan keuangan (PDF)</a>
                 <a href="{{ $link('admin.stok.index') }}">Kelola stok bahan</a>
                 <a href="{{ $link('admin.transaksi.index', $link('admin.reports.index')) }}">Kelola transaksi</a>
                 <a href="{{ $link('admin.layanan.index') }}">Kelola layanan</a>

@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
-use App\Support\XlsxWriter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -21,78 +20,6 @@ class LaporanController extends Controller
         $data['autoPrint'] = $request->boolean('print');
 
         return view('admin.laporan.pdf', $data);
-    }
-
-    public function excel(Request $request)
-    {
-        $data = $this->siapkanData($request);
-        $ringkas = $data['ringkas'];
-
-        $rows = [
-            [['v' => 'LAPORAN KEUANGAN LAUNDRY', 's' => 2]],
-            [['v' => 'Periode: ' . $data['periodeLabel'], 's' => 0]],
-            [['v' => 'Basis Tanggal: ' . ($data['basis'] === 'bayar' ? 'Tanggal Pembayaran' : 'Tanggal Order') . ' | Filter Pembayaran: ' . ucfirst($data['bayar']), 's' => 0]],
-            [],
-            [['v' => 'Total Pendapatan (Lunas)', 's' => 2], ['v' => $ringkas['pendapatan_lunas'], 's' => 4, 'n' => true]],
-            [['v' => 'Tagihan Belum Dibayar', 's' => 2], ['v' => $ringkas['belum_bayar'], 's' => 4, 'n' => true]],
-            [['v' => 'Total Nilai Transaksi', 's' => 2], ['v' => $ringkas['total_nilai'], 's' => 4, 'n' => true]],
-            [['v' => 'Jumlah Transaksi', 's' => 2], ['v' => $ringkas['jumlah_transaksi'], 's' => 3, 'n' => true]],
-            [],
-            [
-                ['v' => 'No', 's' => 1],
-                ['v' => 'Kode', 's' => 1],
-                ['v' => 'Tanggal Order', 's' => 1],
-                ['v' => 'Pelanggan', 's' => 1],
-                ['v' => 'Layanan', 's' => 1],
-                ['v' => 'Metode', 's' => 1],
-                ['v' => 'Status Pesanan', 's' => 1],
-                ['v' => 'Status Bayar', 's' => 1],
-                ['v' => 'Tanggal Bayar', 's' => 1],
-                ['v' => 'Total (Rp)', 's' => 1],
-            ],
-        ];
-
-        foreach ($data['transaksi'] as $idx => $t) {
-            $kode = $t->kode ?: 'LD-' . str_pad((string) $t->id, 4, '0', STR_PAD_LEFT);
-            $layanan = $t->detail->map(fn ($d) => ($d->layanan?->nama ?? '-') . ' (' . rtrim(rtrim(number_format((float) $d->jumlah, 2, ',', '.'), '0'), ',') . ' ' . ($d->layanan?->satuan ?? '') . ')')->implode(', ');
-            $metode = ($t->metode ?? 'antar_sendiri') === 'jemput' ? 'Dijemput' : 'Antar sendiri';
-            $status = Transaksi::STATUS[$t->status] ?? ucfirst($t->status);
-
-            $rows[] = [
-                ['v' => $idx + 1, 's' => 5, 'n' => true],
-                ['v' => $kode, 's' => 5],
-                ['v' => $t->created_at?->format('Y-m-d H:i') ?? '-', 's' => 5],
-                ['v' => $t->pelanggan?->nama ?? 'Pelanggan', 's' => 5],
-                ['v' => $layanan ?: '-', 's' => 5],
-                ['v' => $metode, 's' => 5],
-                ['v' => $status, 's' => 5],
-                ['v' => $t->lunas() ? 'Lunas' : 'Belum lunas', 's' => 5],
-                ['v' => $t->dibayar_pada?->format('Y-m-d H:i') ?? '-', 's' => 5],
-                ['v' => (int) $t->total, 's' => 3, 'n' => true],
-            ];
-        }
-
-        $rows[] = [
-            ['v' => '', 's' => 2],
-            ['v' => 'TOTAL', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => '', 's' => 2],
-            ['v' => $ringkas['total_nilai'], 's' => 4, 'n' => true],
-        ];
-
-        $binary = XlsxWriter::build('Laporan Keuangan', $rows, [6, 14, 18, 22, 34, 15, 16, 15, 18, 16]);
-        $filename = 'laporan-keuangan-' . $data['dari'] . '-sd-' . $data['sampai'] . '.xlsx';
-
-        return response($binary, 200, [
-            'Content-Type'        => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-            'Cache-Control'       => 'max-age=0',
-        ]);
     }
 
     private function siapkanData(Request $request): array
